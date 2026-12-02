@@ -1,0 +1,18 @@
+# Project specifications and planning notes
+specs/
+.specify/
+.agents/
+.hallmark/
+AGENTS.md
+artifacts/
+*.tsbuildinfo
+
+# Local dependencies and build output
+node_modules/
+.next/
+.local/
+out/
+
+# Local secrets
+.env*
+!.env.example

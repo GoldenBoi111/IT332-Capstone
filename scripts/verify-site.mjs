@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import puppeteer from 'puppeteer-core';
+import { caseStudies } from '../app/research.ts';
+
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const page = await browser.newPage();
+const errors = [];
+page.on('pageerror', error => errors.push(error.message));
+let paidRequests = 0;
+page.on('request', request => { if (request.method() === 'POST' && request.url().includes('/api/demo')) paidRequests++; });
+const base = 'http://localhost:3000';
+const routes = ['/', '/threats', '/cases', '/evidence', '/protect', '/call', '/lab', '/findings', '/legal', '/references', '/project', '/research-notes', '/voice', '/cases/lastpass'];
+async function clickText(selector, text) {
+  const handles = await page.$$(selector);
+  for (const handle of handles) {
+    if ((await handle.evaluate(el => el.textContent)).trim() === text) { await handle.click(); return; }
+  }
+  throw new Error(`Missing ${selector}: ${text}`);
+}
+try {
+  await page.setViewport({ width: 1440, height: 900 });
+  for (const route of routes) {
+    const response = await page.goto(base + route, { waitUntil: 'networkidle0' });
+    assert.equal(response.status(), 200, route);
+    assert.equal(await page.$$eval('h1', els => els.length), 1, `${route} needs one h1`);
+    const hrefs = await page.$$eval('a[href]', els => els.map(el => el.getAttribute('href')));
+    assert(hrefs.every(href => !href.includes('undefined')), `${route} contains invalid links`);
+    console.log(`Route OK ${route}`);
+  }
+  await page.goto(base + '/research-notes', { waitUntil: 'networkidle0' });
+  for (let topic = 0; topic < 10; topic++) {
+    await page.select('.note-topic select', String(topic));
+    assert(await page.$('.research-notes-page .reading-section, .research-notes-page .section'));
+  }
+  await page.goto(base + '/cases', { waitUntil: 'networkidle0' });
+  assert.equal(await page.$$eval('.case-row', els => els.length), caseStudies.length);
+  await clickText('.case-filter', 'Financial fraud');
+  await page.waitForFunction(() => !document.querySelector('.case-gallery')?.getAttribute('aria-busy')?.includes('true'));
+  assert.equal(await page.$$eval('.case-row', els => els.length), caseStudies.filter(item => item.tags.includes('financial-fraud')).length);
+  await page.$eval('.case-row summary', el => el.click());
+  assert(await page.$eval('.case-row', el => el.open));
+  await page.goto(base + '/cases?topic=synthetic-identities', { waitUntil: 'networkidle0' });
+  assert.equal(await page.$$eval('.case-row', els => els.length), caseStudies.filter(item => item.tags.includes('synthetic-identities')).length);
+  await page.goto(base + '/cases', { waitUntil: 'networkidle0' });
+  await page.type('.case-search input', 'Missouri');
+  await page.waitForFunction(() => document.querySelector('.result-count')?.textContent === '1 records');
+  assert((await page.$eval('.case-row', el => el.textContent)).includes('hospital'));
+  await page.$eval('.case-row summary', el => el.click());
+  assert.equal(await page.$$eval('.case-sequence li', els => els.length), 3);
+  await page.goto(base + '/call', { waitUntil: 'networkidle0' });
+  for (const scenario of ['Family emergency', 'A confidential transfer', 'A remote hire']) {
+    await clickText('.exercise-selector button', scenario);
+    for (let turn = 0; turn < 3; turn++) {
+      const button = await page.$('.choice-button');
+      await button.click();
+      await page.waitForSelector('.choice-feedback');
+      await clickText('.turn-controls button', turn === 2 ? 'Finish scenario' : 'Next');
+    }
+    await page.waitForFunction(() => document.querySelector('.turn-index')?.textContent === 'SCENARIO COMPLETE');
+  }
+  await page.goto(base + '/lab', { waitUntil: 'networkidle0' });
+  for (let i = 0; i < 5; i++) {
+    await clickText('.verification-exercise button', i === 1 ? 'Yes' : 'No');
+    await page.waitForSelector('.exercise-feedback');
+    assert((await page.$eval('.exercise-feedback', el => el.textContent)).startsWith('Correct.'));
+    await clickText('.verification-exercise button', i === 4 ? 'Start again' : 'Next example');
+  }
+  await page.$eval('.live-generation-disclosure summary', el => el.click());
+  await clickText('.scenario-option', 'Everyday scene');
+  assert((await page.$eval('.generation-preview h3', el => el.textContent)).includes('fictional kitchen scene'));
+  await page.$eval('.live-generation-disclosure summary', el => el.click());
+  await page.goto(base + '/threats', { waitUntil: 'networkidle0' });
+  for (const technology of ['Cloned voice', 'Altered video', 'False identity']) {
+    await clickText('.learning-choices button', technology);
+    assert(await page.$('.media-flow'));
+  }
+  await clickText('.attack-path button', 'Ask for the action');
+  await clickText('.attack-detail button', 'Show how to respond');
+  assert((await page.$eval('.attack-detail', el => el.textContent)).includes('payment approvals'));
+  await page.goto(base + '/protect', { waitUntil: 'networkidle0' });
+  for (const situation of ['A family emergency', 'A workplace transfer', 'A new hire', 'Money already sent']) {
+    await clickText('.learning-choices button', situation);
+    assert((await page.$eval('.plan-progress', el => el.textContent)).startsWith('0 of 3'));
+    for (const step of await page.$$('.plan-step')) await step.click();
+    assert((await page.$eval('.plan-progress', el => el.textContent)).startsWith('Practice complete.'));
+  }
+  await page.goto(base + '/legal', { waitUntil: 'networkidle0' });
+  for (const issue of ['Fraud', 'New Jersey', 'AI calls', 'Intimate imagery']) {
+    await clickText('.legal-index button', issue);
+    assert((await page.$eval('.legal-focus h2', el => el.textContent)).length > 20);
+  }
+  await page.goto(base + '/references', { waitUntil: 'networkidle0' });
+  await page.type('.reference-search input', 'New Jersey');
+  assert.equal(await page.$$eval('.reference-record', els => els.length), 1);
+  await page.$eval('.reference-record summary', el => el.click());
+  assert(await page.$eval('.reference-record', el => el.open));
+  await page.goto(base + '/evidence', { waitUntil: 'networkidle0' });
+  await clickText('.learning-choices button', 'Human & AI detection');
+  for (const study of ['Pooled studies', 'Speech', 'Faces', 'Model advice', 'Real-world models']) {
+    await clickText('.study-picker button', study);
+    assert((await page.$eval('.study-result', el => el.textContent)).length > 20);
+  }
+  await clickText('.learning-choices button', 'AI-linked reports');
+  await page.waitForSelector('.echart-complaints canvas');
+  await clickText('.learning-choices button', 'Ten-year trend');
+  await clickText('.chart-switch button', 'Complaints');
+  await page.select('.year-explorer select', '0');
+  assert((await page.$eval('.year-reading', el => el.textContent)).includes('298,728'));
+  const csv = await page.$eval('a[download]', el => decodeURIComponent(el.href.split(',').slice(1).join(',')));
+  assert.equal(csv.trim().split('\n').length, 11);
+  await fs.mkdir('artifacts/qa', { recursive: true });
+  for (const width of [1440, 1024, 768, 390]) {
+    await page.setViewport({ width, height: 900 });
+    for (const route of ['/cases', '/evidence', '/call', '/lab', '/project', '/threats', '/protect', '/legal', '/findings', '/references', '/voice', '/cases/lastpass']) {
+      await page.goto(base + route, { waitUntil: 'networkidle0' });
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${route} overflows at ${width}`);
+      const nav = await page.$eval('.site-nav', el => el.getBoundingClientRect().height);
+      assert(nav < 200, `Navigation too tall at ${width}`);
+    }
+  }
+  await page.goto(base + '/evidence', { waitUntil: 'networkidle0' });
+  await page.$eval('.decade-panel', el => el.scrollIntoView({ behavior: "instant", block: "start" }));
+  await page.screenshot({ path: 'artifacts/qa/evidence-mobile.png' });
+  await page.setViewport({ width: 1440, height: 900 });
+  await page.goto(base + '/cases', { waitUntil: 'networkidle0' });
+  await page.screenshot({ path: 'artifacts/qa/cases-desktop.png' });
+  await page.goto(base + '/threats', { waitUntil: 'networkidle0' });
+  await page.screenshot({ path: 'artifacts/qa/threats-desktop.png' });
+  await page.goto(base + '/voice', { waitUntil: 'networkidle0' });
+  assert(await page.$('.voice-field textarea'));
+  assert(await page.$eval('.voice-actions button', el => el.disabled));
+  await page.screenshot({ path: 'artifacts/qa/voice-desktop.png' });
+  assert.equal(paidRequests, 0);
+  assert.deepEqual(errors, []);
+  console.log('Verified case filters, all scenario completions, verification quiz, technology/attack explorer, four protection checklists, legal selector, reference search, evidence/study views, chart controls, CSV, four viewport widths and zero paid calls / runtime errors.');
+} finally { await browser.close(); }
