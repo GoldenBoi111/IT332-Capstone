@@ -3,12 +3,9 @@
 import { useEffect, useRef } from "react";
 
 // Tuning knobs (peak opacity lives in globals.css: .ascii-waveform)
-const SPEED = 0.00035; // wave travel speed (higher = faster)
-const SPREAD = 0.6; // max wave height (1 = full hero height)
-const WAVELENGTH = 520; // px; the longest layered wave (larger = broader, calmer hills)
-const SMOOTH = 3; // columns averaged each side (higher = softer, rounder)
-const TEXT_DIM = 0.3; // wave brightness multiplier behind headline/paragraph
-const FADE_POWER = 2.2; // higher = fainter peak tips, tighter bright core
+const SPEED = 0.00075; // phase advance per ms (0.75 rad/s)
+const MAX_HALF = 0.4; // max half-height as a fraction of hero height
+const TEXT_DIM = 0.45; // wave brightness multiplier behind headline/paragraph
 const CELL_W = 11; // px per character column
 const CELL_H = 16; // px per character row
 const RAMP = " .:-=+*#";
@@ -55,36 +52,25 @@ export default function AsciiWaveform() {
       ctx.globalAlpha = 1;
       const cols = Math.ceil(w / CELL_W);
       const rows = Math.ceil(h / CELL_H);
-      const mid = rows / 2;
-      // Layered sines with unrelated frequencies and slow speeds -> rounded, non-repeating hills.
-      const raw: number[] = [];
+      const tt = t * SPEED;
+      const TAU = Math.PI * 2;
       for (let c = 0; c < cols; c++) {
-        const x = ((c * CELL_W) / WAVELENGTH) * Math.PI * 2;
-        const v =
-          Math.sin(x * 1.0 + t * SPEED * 1.0) * 0.5 +
-          Math.sin(x * 1.73 - t * SPEED * 1.3 + 1.2) * 0.3 +
-          Math.sin(x * 2.91 + t * SPEED * 0.7 + 2.9) * 0.15 +
-          Math.sin(x * 0.47 - t * SPEED * 0.5 + 4.1) * 0.25;
-        raw.push(0.5 + 0.5 * (v / 1.2)); // 0..1
-      }
-      for (let c = 0; c < cols; c++) {
-        let sum = 0;
-        let n = 0;
-        for (let k = -SMOOTH; k <= SMOOTH; k++) {
-          const i = c + k;
-          if (i >= 0 && i < cols) { sum += raw[i]; n++; }
-        }
-        const reach = (0.08 + 0.92 * (sum / n)) * mid * SPREAD;
+        const u = cols > 1 ? c / (cols - 1) : 0;
+        const sw =
+          0.55 * Math.sin(TAU * 3.1 * u + tt) +
+          0.3 * Math.sin(TAU * 5.3 * u - 0.7 * tt + 1.3) +
+          0.15 * Math.sin(TAU * 8.7 * u + 1.3 * tt + 4);
+        const halfHeight = MAX_HALF * h * (0.1 + 0.9 * Math.pow((sw + 1) / 2, 1.6));
         const cx = c * CELL_W;
         for (let r = 0; r < rows; r++) {
-          const dist = Math.abs(r + 0.5 - mid);
-          if (dist > reach) continue;
-          const k = 1 - dist / reach; // 1 at the center line, 0 at the wave tip
-          const cy = r * CELL_H;
+          const cy = r * CELL_H + CELL_H / 2;
+          const dist = Math.abs(cy - h / 2);
+          if (dist > halfHeight) continue;
+          const k = 1 - dist / halfHeight;
           const behindText = textBox && cx > textBox.left && cx < textBox.right && cy > textBox.top && cy < textBox.bottom;
-          ctx.globalAlpha = Math.pow(k, FADE_POWER) * (behindText ? TEXT_DIM : 1);
+          ctx.globalAlpha = (0.07 + 0.93 * Math.pow(k, 1.4)) * (behindText ? TEXT_DIM : 1);
           const ch = RAMP[Math.max(1, Math.min(RAMP.length - 1, Math.round(k * (RAMP.length - 1))))];
-          ctx.fillText(ch, cx, cy + CELL_H / 2);
+          ctx.fillText(ch, cx, cy);
         }
       }
       ctx.globalAlpha = 1;
