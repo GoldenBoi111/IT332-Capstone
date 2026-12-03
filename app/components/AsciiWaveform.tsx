@@ -4,8 +4,7 @@ import { useEffect, useRef } from "react";
 
 // Tuning knobs (peak opacity lives in globals.css: .ascii-waveform)
 const SPEED = 0.00035; // wave travel speed (higher = faster)
-const CENTER = 0.42; // fade focus (0-1 across width; slightly left of the portrait)
-const SPREAD = 0.34; // how wide the bright core is
+const SPREAD = 0.95; // how far the wave can reach up/down (1 = full hero height)
 const CELL_W = 11; // px per character column
 const CELL_H = 16; // px per character row
 const RAMP = " .:-=+*#";
@@ -45,25 +44,22 @@ export default function AsciiWaveform() {
       const rows = Math.ceil(h / CELL_H);
       const mid = rows / 2;
       for (let c = 0; c < cols; c++) {
-        const x = c / cols;
-        const g = Math.exp(-(((x - CENTER) / SPREAD) ** 2)); // 1 at center, ~0 at edges
-        const env = 0.04 + 0.96 * g;
-        if (env < 0.08) continue;
-        ctx.globalAlpha = Math.min(1, g * g * 0.9 + 0.1 * g);
-        const amp =
-          (Math.sin(c * 0.21 + t * SPEED * 6) * 0.5 +
-            Math.sin(c * 0.067 - t * SPEED * 4) * 0.35 +
-            Math.sin(c * 0.43 + t * SPEED * 9) * 0.15) *
-          env * mid * 0.8;
+        // Wave height varies along the whole width; no side-to-side fade.
+        const wave =
+          Math.sin(c * 0.21 + t * SPEED * 6) * 0.5 +
+          Math.sin(c * 0.067 - t * SPEED * 4) * 0.35 +
+          Math.sin(c * 0.43 + t * SPEED * 9) * 0.15;
+        const reach = (0.3 + 0.7 * Math.abs(wave)) * mid * SPREAD;
         for (let r = 0; r < rows; r++) {
-          const reach = Math.abs(amp);
-          const dist = Math.abs(r - mid);
-          if (dist > reach + 1) continue;
-          const k = Math.min(1, 1 - (dist / (reach + 1)) * 0.85);
+          const dist = Math.abs(r + 0.5 - mid);
+          if (dist > reach) continue;
+          const k = 1 - dist / reach; // 1 at the center line, 0 at the wave tip
+          ctx.globalAlpha = Math.pow(k, 1.7); // strongest in the middle, fading up and down
           const ch = RAMP[Math.max(1, Math.min(RAMP.length - 1, Math.round(k * (RAMP.length - 1))))];
           ctx.fillText(ch, c * CELL_W, r * CELL_H + CELL_H / 2);
         }
       }
+      ctx.globalAlpha = 1;
     };
 
     const loop = (t: number) => {

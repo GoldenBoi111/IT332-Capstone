@@ -833,7 +833,7 @@ em {font-style:normal;color:var(--color-accent)}
 .voice-lab audio {width:min(100%,600px);display:block}
 @media(max-width:700px){.voice-intro{font-size:18px}.voice-reading{font-size:17px;padding-left:15px}.voice-form legend{font-size:21px}.voice-form .voice-script{font-size:16px}}
 
-.ascii-waveform{position:absolute;inset:0;width:100%;height:100%;opacity:.42;pointer-events:none;z-index:0}
+.ascii-waveform{position:absolute;inset:0;width:100%;height:100%;opacity:.5;pointer-events:none;z-index:0}
 .investigation-hero>.container,.investigation-hero>.hero-baseline{position:relative;z-index:1}
 
 .lab-stage{position:relative}
