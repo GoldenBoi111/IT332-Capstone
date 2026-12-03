@@ -2,8 +2,10 @@
 
 import { useEffect, useRef } from "react";
 
-// Tuning knobs (opacity lives in globals.css: .ascii-waveform)
+// Tuning knobs (peak opacity lives in globals.css: .ascii-waveform)
 const SPEED = 0.00035; // wave travel speed (higher = faster)
+const CENTER = 0.42; // fade focus (0-1 across width; slightly left of the portrait)
+const SPREAD = 0.34; // how wide the bright core is
 const CELL_W = 11; // px per character column
 const CELL_H = 16; // px per character row
 const RAMP = " .:-=+*#";
@@ -38,12 +40,16 @@ export default function AsciiWaveform() {
       ctx.font = `${CELL_H - 2}px ui-monospace, Menlo, Consolas, monospace`;
       ctx.textBaseline = "middle";
       ctx.fillStyle = color;
+      ctx.globalAlpha = 1;
       const cols = Math.ceil(w / CELL_W);
       const rows = Math.ceil(h / CELL_H);
       const mid = rows / 2;
       for (let c = 0; c < cols; c++) {
         const x = c / cols;
-        const env = 0.25 + 0.75 * Math.sin(x * Math.PI); // taper at the edges
+        const g = Math.exp(-(((x - CENTER) / SPREAD) ** 2)); // 1 at center, ~0 at edges
+        const env = 0.04 + 0.96 * g;
+        if (env < 0.08) continue;
+        ctx.globalAlpha = Math.min(1, g * g * 0.9 + 0.1 * g);
         const amp =
           (Math.sin(c * 0.21 + t * SPEED * 6) * 0.5 +
             Math.sin(c * 0.067 - t * SPEED * 4) * 0.35 +
