@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 
 // Tuning knobs (peak opacity lives in globals.css: .ascii-waveform)
 const SPEED = 0.00075; // phase advance per ms (0.75 rad/s)
-const MAX_HALF = 0.4; // max half-height as a fraction of hero height
-const TEXT_DIM = 0.45; // wave brightness multiplier behind headline/paragraph
+const MAX_HALF = 0.5; // max half-height as a fraction of hero height
+const TEXT_DIM = 0.65; // wave brightness multiplier behind headline/paragraph
 const CELL_W = 11; // px per character column
 const CELL_H = 16; // px per character row
 const RAMP = " .:-=+*#";
@@ -46,7 +46,7 @@ export default function AsciiWaveform() {
 
     const draw = (t: number) => {
       ctx.clearRect(0, 0, w, h);
-      ctx.font = `${CELL_H - 2}px ui-monospace, Menlo, Consolas, monospace`;
+      ctx.font = `bold ${CELL_H - 2}px ui-monospace, Menlo, Consolas, monospace`;
       ctx.textBaseline = "middle";
       ctx.fillStyle = color;
       ctx.globalAlpha = 1;
@@ -68,7 +68,7 @@ export default function AsciiWaveform() {
           if (dist > halfHeight) continue;
           const k = 1 - dist / halfHeight;
           const behindText = textBox && cx > textBox.left && cx < textBox.right && cy > textBox.top && cy < textBox.bottom;
-          ctx.globalAlpha = (0.07 + 0.93 * Math.pow(k, 1.4)) * (behindText ? TEXT_DIM : 1);
+          ctx.globalAlpha = (0.2 + 0.8 * Math.pow(k, 0.9)) * (behindText ? TEXT_DIM : 1);
           const ch = RAMP[Math.max(1, Math.min(RAMP.length - 1, Math.round(k * (RAMP.length - 1))))];
           ctx.fillText(ch, cx, cy);
         }
