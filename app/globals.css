@@ -837,7 +837,7 @@ em {font-style:normal;color:var(--color-accent)}
 .investigation-hero>.container,.investigation-hero>.hero-baseline{position:relative;z-index:1}
 
 .lab-stage{position:relative}
-.lab-stage{--face-w:min(420px,calc((100vw - 800px)/2))}
+.lab-stage{--face-w:min(525px,calc((100vw - 800px)*.625))}
 .lab-face{display:none;position:absolute;top:0;right:0;width:var(--face-w);height:auto;pointer-events:none;z-index:0}
 .lab-stage>section{position:relative;z-index:1}
 @media(min-width:1280px){.lab-face{display:block}}
