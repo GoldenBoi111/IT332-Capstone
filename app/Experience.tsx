@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import type { ReadingPage } from "./components/ResearchReading";
 import VisualLearning from "./components/VisualLearning";
+import AsciiWaveform from "./components/AsciiWaveform";
+import AsciiFace from "./components/AsciiFace";
 import { additionalScenarios } from "./exercises";
 import { source } from "./research";
 
@@ -119,6 +121,7 @@ export default function Experience({ page = "home", children }: { page?: Reading
       <main id="main">
         {page === "home" && (
         <section className="investigation-hero" id="top">
+          <AsciiWaveform />
           <div className="container hero-grid">
             <div className="hero-editorial">
               <h1>How scammers<br />use <em>AI.</em></h1>
@@ -210,7 +213,7 @@ export default function Experience({ page = "home", children }: { page?: Reading
 
         {page === "lab" && (
         <>
-        <VisualLearning page="lab" />
+        <div className="lab-stage"><AsciiFace className="lab-face" /><VisualLearning page="lab" /></div>
         <details className="live-generation-disclosure">
         <summary>Try live image generation <span>Optional / fictional subjects only</span></summary>
         <section className="section demo-section" id="demo">

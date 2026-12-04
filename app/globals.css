@@ -832,3 +832,17 @@ em {font-style:normal;color:var(--color-accent)}
 .voice-output>a {display:block;margin-top:20px}
 .voice-lab audio {width:min(100%,600px);display:block}
 @media(max-width:700px){.voice-intro{font-size:18px}.voice-reading{font-size:17px;padding-left:15px}.voice-form legend{font-size:21px}.voice-form .voice-script{font-size:16px}}
+
+.ascii-waveform{position:absolute;inset:0;width:100%;height:100%;opacity:.7;pointer-events:none;z-index:0}
+.investigation-hero>.container,.investigation-hero>.hero-baseline{position:relative;z-index:1}
+
+.lab-stage{position:relative}
+.lab-stage{--face-w:min(525px,calc((100vw - 800px)*.625))}
+.lab-face{display:none;position:absolute;top:0;right:0;width:var(--face-w);height:auto;pointer-events:none;z-index:0}
+.lab-stage>section{position:relative;z-index:1}
+@media(min-width:1280px){.lab-face{display:block}}
+@media(min-width:1280px){.lab-stage{padding-top:90px;min-height:calc(var(--face-w)*720/420)}.lab-face{top:0}}
+.voice-stage{position:relative}
+.voice-wave{display:none;position:absolute;top:0;right:0;width:min(340px,calc(50vw - 450px));height:100%;pointer-events:none;z-index:0}
+.voice-stage>section{position:relative;z-index:1}
+@media(min-width:1280px){.voice-wave{display:block}}
