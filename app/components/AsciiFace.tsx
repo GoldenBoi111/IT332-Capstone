@@ -114,7 +114,7 @@ export default function AsciiFace({ className }: { className?: string }) {
           const speed = onLine ? 12 : 0.4; // characters flicker fast while being read
           const pick = Math.floor(hash(i, j + Math.floor(t * speed + hash(j, i) * 5)) * set.length);
           g.fillStyle = onLine ? "#f6ffd6" : accent;
-          g.globalAlpha = onLine ? 1 : Math.min(1, 0.08 + Math.pow(v, 1.5) * 1.35 + trail * trail * 0.5);
+          g.globalAlpha = onLine ? 1 : Math.min(1, 0.12 + Math.pow(v, 1.25) * 1.65 + trail * trail * 0.5);
           g.fillText(set[pick], x, y);
         }
       }
@@ -129,5 +129,5 @@ export default function AsciiFace({ className }: { className?: string }) {
     return () => window.clearInterval(timer);
   }, []);
 
-  return <canvas ref={ref} className={className} aria-hidden="true" />;
+  return <canvas ref={ref} className={className} aria-hidden="true" style={{ filter: "drop-shadow(0 0 3px rgba(217,255,95,0.55)) drop-shadow(0 0 14px rgba(217,255,95,0.22))" }} />;
 }
