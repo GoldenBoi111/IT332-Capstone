@@ -842,3 +842,7 @@ em {font-style:normal;color:var(--color-accent)}
 .lab-stage>section{position:relative;z-index:1}
 @media(min-width:1280px){.lab-face{display:block}}
 @media(min-width:1280px){.lab-stage{padding-top:90px;min-height:calc(var(--face-w)*720/420)}.lab-face{top:0}}
+.voice-stage{position:relative}
+.voice-wave{display:none;position:absolute;top:0;right:0;width:375px;height:auto;pointer-events:none;z-index:0}
+.voice-stage>section{position:relative;z-index:1}
+@media(min-width:1780px){.voice-wave{display:block}.voice-stage{min-height:900px}}
