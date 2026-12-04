@@ -841,3 +841,9 @@ em {font-style:normal;color:var(--color-accent)}
 .lab-face{display:none;position:absolute;top:0;right:0;width:var(--face-w);height:auto;pointer-events:none;z-index:0}
 .lab-stage>section{position:relative;z-index:1}
 @media(min-width:1280px){.lab-face{display:block}}
+.lab-stage .learning-heading{margin-inline:auto;text-align:center}
+.lab-stage .learning-heading h1{margin-inline:auto}
+.lab-stage .verification-exercise{margin-inline:auto}
+@media(min-width:1280px){.lab-stage{min-height:calc(var(--face-w)*720/420)}}
+.live-generation-disclosure{text-align:center}
+.live-generation-disclosure .demo-section{text-align:left}
