@@ -30,6 +30,7 @@ try {
   }
   await page.goto(base, { waitUntil: 'networkidle0' });
   assert.doesNotMatch(await page.$eval('main', el => el.innerText), /Pause, then choose what you would do\.|Fictional scenario \/ Family emergency/);
+  assert.doesNotMatch(await page.$eval('.call-audio', el => el.innerText), /AI-generated voice with sirens and traffic/);
   assert(await page.$eval('.call-audio audio', audio => audio.paused && audio.currentTime === 0));
   await clickText('.call-audio button', 'Play call');
   await page.waitForSelector('.call-audio-waveform [data-played]');
@@ -99,6 +100,36 @@ try {
     await clickText('.turn-controls button', 'Replay');
     assert.equal(await page.$eval('.choice-button', el => el.getAttribute('aria-pressed')), 'false');
   }
+  await page.goto(base + '/call', { waitUntil: 'networkidle0' });
+  const branchClips = [
+    ['followup', 'relative-payment', 'end-report'],
+    ['caller-details', 'relative-family', 'end-callback'],
+    ['caller-callback', 'caller-video', 'end-delete'],
+  ];
+  for (const [reply, clips] of branchClips.entries()) {
+    for (let turn = 0; turn < clips.length; turn++) {
+      await (await page.$$('.choice-button'))[reply].click();
+      await clickText('.turn-controls button', turn === 2 ? 'Finish scenario' : 'Next');
+      assert.equal(await page.$eval('.call-audio audio', audio => audio.getAttribute('src')), `/audio/family-${clips[turn]}.mp3`);
+      assert(await page.$eval('.call-audio audio', audio => audio.paused));
+      if (clips[turn] === 'caller-video') {
+        await page.waitForFunction(() => document.querySelector('.video-call-frame img')?.naturalWidth > 0);
+        assert(await page.$eval('.video-call-frame', element => document.activeElement === element));
+      } else {
+        assert.equal(await page.$('.video-call-frame'), null);
+      }
+    }
+    await clickText('.turn-controls button', 'Replay');
+  }
+  await (await page.$$('.choice-button'))[0].click();
+  await clickText('.turn-controls button', 'Next');
+  await (await page.$$('.choice-button'))[0].click();
+  await clickText('.turn-controls button', 'Previous');
+  await (await page.$$('.choice-button'))[1].click();
+  await clickText('.turn-controls button', 'Next');
+  assert.equal(await page.$eval('.call-audio audio', audio => audio.getAttribute('src')), '/audio/family-caller-details.mp3');
+  assert.equal(await page.$('.conversation-reply'), null);
+  assert(await page.$eval('.turn-controls .button-primary', button => button.disabled));
   await page.setRequestInterception(true);
   const serveOfflineImageStatus = request => {
     if (request.method() === 'GET' && new URL(request.url()).pathname === '/api/demo') {

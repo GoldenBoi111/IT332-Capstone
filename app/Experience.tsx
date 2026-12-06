@@ -1,23 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
+import Image from "next/image";
+import { ArrowLeft, ArrowRight, Check, RotateCcw, ShieldCheck, Sparkles, Video } from "lucide-react";
 import type { ReadingPage } from "./components/ResearchReading";
 import VisualLearning from "./components/VisualLearning";
 import AsciiFace from "./components/AsciiFace";
 import CallAudio from "./components/CallAudio";
 import { additionalScenarios } from "./exercises";
+import { familyDialogue, familyVideoTurn } from "./family-dialogue";
 import { source } from "./research";
 
 type DemoAvailability = { available: boolean };
 
-const familyAudioClips = ["emergency", "followup"] as const;
-
 const familyCallTurns = [
   {
-    speaker: "Caller",
-    scene: "Please, can you hear me? There's been an accident. I need money right now.",
-    context: "The caller sounds like a relative. You hear sirens in the distance.",
     prompt: "What do you say first?",
     choices: ["Okay, I'll send the money now.", "What happened? Tell me where you are.", "I'm going to hang up and call you on the number I have saved."],
     feedback: [
@@ -28,22 +25,16 @@ const familyCallTurns = [
     takeaway: "Call a number you already know.",
   },
   {
-    speaker: "Caller",
-    scene: "Please don't tell anyone. I don't have much time.",
-    context: "Before the call ends, the caller tells you to keep the request secret.",
     prompt: "How do you reply to the pressure?",
     choices: ["Okay, I'll keep it between us and send it.", "I'm going to check with someone in the family first.", "Can you switch to a video call so I can see you?"],
     feedback: [
-      "Someone asking you to keep an urgent payment secret is a reason to pause and contact your relative.",
+      "Pause before paying. Verify the request with your relative through a number you already know.",
       "A second trusted person can confirm whether the story makes sense.",
       "Scammers can alter video too. Call your relative on a saved number before sending money.",
     ],
     takeaway: "Check with someone else using their known contact details.",
   },
   {
-    speaker: "Your relative",
-    scene: "I'm okay. I never called you for money.",
-    context: "You reach your relative on the number you already had saved.",
     prompt: "What do you tell them you'll do next?",
     choices: ["I'm glad you're safe. I'll save the call details and report it.", "I'll call the first number back and ask who they are.", "Since you're okay, I'll delete the messages."],
     feedback: [
@@ -62,6 +53,7 @@ export default function Experience({ page = "home", children }: { page?: Reading
   const [turn, setTurn] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const questionHeading = useRef<HTMLHeadingElement>(null);
+  const videoFrame = useRef<HTMLElement>(null);
   const focusQuestion = useRef(false);
   const [demoAvailability, setDemoAvailability] = useState<"loading" | "ready" | "unavailable">("loading");
   const [scenario, setScenario] = useState<"fictional-profile" | "fictional-scene">("fictional-profile");
@@ -80,14 +72,16 @@ export default function Experience({ page = "home", children }: { page?: Reading
       });
   }, [page]);
 
-  const selectedTurn = callTurns[turn];
   const choice = answers[turn];
-  const callClip = exerciseId === "family" ? familyAudioClips[turn] : undefined;
+  const familyScene = exercise ? undefined : familyDialogue[turn]?.[turn === 0 ? 0 : answers[turn - 1]];
+  const conversation = familyScene ?? exercise?.turns[turn];
+  const videoBranch = familyScene?.clip === "caller-video";
+  const selectedTurn = videoBranch ? familyVideoTurn : callTurns[turn];
 
   useEffect(() => {
     if (focusQuestion.current) {
       focusQuestion.current = false;
-      questionHeading.current?.focus();
+      (videoFrame.current ?? questionHeading.current)?.focus();
     }
   }, [turn]);
 
@@ -100,6 +94,17 @@ export default function Experience({ page = "home", children }: { page?: Reading
     setAnswers({});
     focusQuestion.current = focus;
     setTurn(0);
+  }
+
+  function selectReply(index: number) {
+    setAnswers(current => {
+      if (current[turn] === index) return current;
+      const next = { ...current, [turn]: index };
+      if (!exercise) {
+        for (let later = turn + 1; later < callTurns.length; later++) delete next[later];
+      }
+      return next;
+    });
   }
 
   async function generateDemo() {
@@ -145,22 +150,35 @@ export default function Experience({ page = "home", children }: { page?: Reading
           </div>
           <div className="container">
             <div className={selectedTurn ? "call-opening" : "call-opening call-complete"}>
-              {selectedTurn && (
+              {selectedTurn && conversation && (
               <div className="call-scene">
                 <div className="opening-quote">
-                  <p className="conversation-speaker">{selectedTurn.speaker}</p>
-                  <h2>{selectedTurn.scene}</h2>
-                  <p className="lead">{selectedTurn.context}</p>
+                  <p className="conversation-speaker">{conversation.speaker}</p>
+                  <h2>{conversation.scene}</h2>
+                  {"context" in conversation && <p className="lead">{conversation.context}</p>}
                 </div>
-                {callClip && <CallAudio key={callClip} clip={callClip} />}
+                {videoBranch && (
+                  <figure className="video-call-frame" tabIndex={-1} ref={videoFrame} aria-labelledby="video-call-label">
+                    <figcaption id="video-call-label"><Video size={18} aria-hidden="true" /> Video call <span>Simulated</span></figcaption>
+                    <Image src="/images/family-video-call.webp" width={736} height={920} unoptimized
+                      alt="A woman in a dark winter coat stands in falling snow, with red and blue patrol-car lights reflecting on her face." />
+                  </figure>
+                )}
+                {familyScene && <CallAudio key={familyScene.clip} clip={familyScene.clip} />}
                 <a className="source-inline" href={source(exercise?.ref ?? "ftc-voice").url} target="_blank" rel="noreferrer">Research behind this scenario</a>
               </div>
               )}
               <div className="chapter-panel">
                 {!selectedTurn ? (
                   <div className="chapter-turn">
-                    <p className="turn-index">Scenario complete</p>
-                    <h2 className="turn-prompt" tabIndex={-1} ref={questionHeading}>What to remember</h2>
+                    <h2 className="turn-index" tabIndex={-1} ref={questionHeading}>Scenario complete</h2>
+                    {familyScene && <div className="scenario-ending">
+                      {answers[1] === 2 && <p>You call your relative on the number you already had saved. They confirm they never asked for money.</p>}
+                      <p className="conversation-speaker">{familyScene.speaker}</p>
+                      <blockquote>{familyScene.scene}</blockquote>
+                      <CallAudio key={familyScene.clip} clip={familyScene.clip} />
+                    </div>}
+                    <h3 className="turn-prompt">What to remember</h3>
                     <ol className="scenario-recap">
                       {callTurns.map(step => <li key={step.takeaway}>{step.takeaway}</li>)}
                     </ol>
@@ -176,7 +194,7 @@ export default function Experience({ page = "home", children }: { page?: Reading
                   <h2 className="turn-prompt" tabIndex={-1} ref={questionHeading}>{selectedTurn.prompt}</h2>
                   <div className="choice-list" role="group" aria-label="Choose your reply">
                     {selectedTurn.choices.map((item, index) => (
-                      <button className="choice-button" key={item} type="button" aria-pressed={choice === index} onClick={() => setAnswers(current => ({ ...current, [turn]: index }))}>
+                      <button className="choice-button" key={item} type="button" aria-pressed={choice === index} onClick={() => selectReply(index)}>
                         <span>{item}</span>{choice === index ? <Check className="inline-icon choice-arrow" aria-hidden="true" /> : <ArrowRight className="inline-icon choice-arrow" aria-hidden="true" />}
                       </button>
                     ))}
