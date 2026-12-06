@@ -41,6 +41,13 @@ Do a dry run and decide who controls the laptop. Keep a local copy of the report
 
 Introduction and method 1 minute; technology and cases 4 minutes; data/detection 2 minutes; architecture/security 2 minutes; demo 2.5 minutes; law/outreach 1.5 minutes; findings/closing 1 minute. Total approximately 14 minutes; rehearse rather than assuming these allocations guarantee a duration.
 
+## Charter and pilot notes
+
+- The charter assigns each member a 25% contribution. Confirm the speaking assignments above with the team.
+- The charter estimates $40 total, with up to $30 for image generation and $10 for miscellaneous expenses such as hosting or storage. These are estimates. Verify actual spending separately.
+- Charter milestone targets for 2026 were November 6 for research, November 13 for case analysis, November 27 for protection and site development, December 4 for testing, and December 8 for the presentation. Confirm the course deadline in Announcements.
+- The proposed pilot would invite 20–30 volunteers to try a guided session, give clarity feedback, and compare verification choices before and after the session with consent. Track task completion and comprehension. The site is free to use, with $0 in direct sales revenue.
+
 ## Submission and delivery checks
 
 - Produce the summary `.pptx` with short phrases, readable charts and sources. Keep detailed explanation in speaker notes.

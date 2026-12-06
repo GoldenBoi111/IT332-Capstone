@@ -8,7 +8,7 @@ import AsciiFace from "./components/AsciiFace";
 import { additionalScenarios } from "./exercises";
 import { source } from "./research";
 
-type DemoAvailability = { available: boolean; reason?: string };
+type DemoAvailability = { available: boolean };
 
 const familyCallTurns = [
   {
@@ -110,7 +110,7 @@ export default function Experience({ page = "home", children }: { page?: Reading
       <header className="site-nav">
         <nav className="container nav-inner" aria-label="Main navigation">
           <div className="page-navigation">
-            {[["/", "Home", "home"], ["/threats", "Threats", "threats"], ["/cases", "Cases", "cases"], ["/evidence", "Evidence", "evidence"], ["/protect", "Protection", "protect"], ["/call", "Scenarios", "call"], ["/lab", "Image demo", "lab"]].map(([href, label, key]) => (
+            {[["/", "Home", "home"], ["/threats", "Threats", "threats"], ["/cases", "Cases", "cases"], ["/evidence", "Evidence", "evidence"], ["/protect", "Protection", "protect"], ["/call", "Scenarios", "call"], ["/lab", "Image lab", "lab"]].map(([href, label, key]) => (
               <a href={href} key={href} aria-current={page === key ? "page" : undefined}>{label}</a>
             ))}
           </div>
@@ -129,29 +129,17 @@ export default function Experience({ page = "home", children }: { page?: Reading
               <div className="call-scene">
                 <div className="scene-top">
                   <span className="scene-state">Fictional scenario / {exercise?.title ?? "Family emergency"}</span>
-                  <span className="scene-count">{turn >= callTurns.length ? "RESOLVED" : `0${turn + 1} / 0${callTurns.length}`}</span>
                 </div>
                 <div className="opening-quote">
                   <blockquote><h3>{exercise?.quote ?? "Please. I need money now."}</h3></blockquote>
                   <p className="lead">{exercise?.context ?? "A relative says there has been an accident. You are asked to act before you can check."}</p>
                 </div>
-                <div className="waveform" aria-hidden="true">
-                  {[22, 38, 17, 30, 40, 18, 27, 35, 12, 25, 42, 20, 33, 16, 29, 40, 19, 26, 34, 15, 24, 38, 20, 31, 13, 28, 37, 18, 26, 34, 15, 23].map((height, i) => (
-                    <span key={i} style={{ "--h": `${height}px`, "--o": `${0.35 + (height / 42) * 0.55}` } as React.CSSProperties} />
-                  ))}
-                </div>
-                <div className="wave-caption"><span>Illustrative waveform · no audio</span></div>
                 <a className="source-inline" href={source(exercise?.ref ?? "ftc-voice").url} target="_blank" rel="noreferrer">Research behind this scenario</a>
               </div>
               <div className="chapter-panel" aria-live="polite">
-                <div className="chapter-progress" role="img" aria-label={`Call scenario step ${Math.min(turn + 1, callTurns.length)} of ${callTurns.length}`}>
-                  {callTurns.map((_, i) => <span key={i} aria-current={turn === i ? "step" : undefined} />)}
-                </div>
                 {turn >= callTurns.length ? (
                   <div className="chapter-turn">
                     <p className="turn-index">Scenario complete</p>
-                    <p className="turn-prompt">You have finished this scenario.</p>
-                    <p className="transcript-sub">Review the feedback or try another situation.</p>
                     <div className="turn-controls">
                       <a className="button button-primary" href="/protect">How to verify <ShieldCheck className="inline-icon" aria-hidden="true" /></a>
                       <button className="button button-quiet" type="button" onClick={resetCall}><RotateCcw className="inline-icon" aria-hidden="true" /> Replay</button>
@@ -159,7 +147,7 @@ export default function Experience({ page = "home", children }: { page?: Reading
                   </div>
                 ) : selectedTurn ? (
                 <div className="chapter-turn">
-                  <p className="turn-index">TURN {turn + 1} / {callTurns.length}</p>
+                  <p className="turn-index">Step {turn + 1} of {callTurns.length}</p>
                   <p className="turn-prompt">{selectedTurn.prompt}</p>
                   <div className="choice-list" role="group" aria-label="Choose what you would do">
                     {selectedTurn.choices.map((item, index) => (
@@ -191,27 +179,27 @@ export default function Experience({ page = "home", children }: { page?: Reading
 
         {page === "lab" && (
         <>
-        <section className="section demo-section image-generation-section" id="demo">
+        <section className="section demo-section image-generation-section" id="demo" data-availability={demoAvailability}>
           <div className="container">
             <div className="section-head">
-              <h1>Generate a fictional image.</h1>
-              <p>Create a fictional portrait or scene. Seeing one made here shows why a familiar face alone cannot prove who sent a message.</p>
+              <h1>Image lab</h1>
+              <p>Practice checking requests that come with convincing images or voices.</p>
             </div>
+            {demoAvailability !== "ready" ? (
+              <p role="status">{demoAvailability === "loading" ? "Checking image generation availability…" : "Image generation is currently unavailable. Try the verification exercise below."}</p>
+            ) : (
             <div className="demo-shell">
               <div className="demo-copy">
-                <p>Fictional subjects only. No face or voice uploads.</p>
-                <p className={`demo-availability ${demoAvailability}`} role="status">
-                  {demoAvailability === "loading" ? "Checking the image service…" : demoAvailability === "ready" ? "Live image generation is ready." : "Image generation is offline. Please try again later."}
-                </p>
+                <p>Create a fictional portrait or scene.</p>
                 <div className="scenario-picker" role="group" aria-label="Choose a fictional image scenario">
-                  <button className="scenario-option" type="button" aria-pressed={scenario === "fictional-profile"} onClick={() => setScenario("fictional-profile")}>
+                  <button className="scenario-option" type="button" aria-pressed={scenario === "fictional-profile"} disabled={demoState === "loading"} onClick={() => setScenario("fictional-profile")}>
                     <span>Portrait</span>{scenario === "fictional-profile" ? <Check className="inline-icon" aria-hidden="true" /> : null}
                   </button>
-                  <button className="scenario-option" type="button" aria-pressed={scenario === "fictional-scene"} onClick={() => setScenario("fictional-scene")}>
+                  <button className="scenario-option" type="button" aria-pressed={scenario === "fictional-scene"} disabled={demoState === "loading"} onClick={() => setScenario("fictional-scene")}>
                     <span>Everyday scene</span>{scenario === "fictional-scene" ? <Check className="inline-icon" aria-hidden="true" /> : null}
                   </button>
                 </div>
-                <button className="button button-primary" type="button" onClick={generateDemo} disabled={demoState === "loading" || demoAvailability !== "ready"}>
+                <button className="button button-primary" type="button" onClick={generateDemo} disabled={demoState === "loading"}>
                   {demoState === "loading" ? <><span className="spinner" aria-hidden="true" /> Generating</> : <><Sparkles className="inline-icon" aria-hidden="true" /> Generate image</>}
                 </button>
               </div>
@@ -221,19 +209,22 @@ export default function Experience({ page = "home", children }: { page?: Reading
                     {/* Provider output is remote and returned only after the server validates it. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img className="demo-image" src={imageDataUrl} alt="AI-generated fictional image for the educational demonstration" />
-                    <figcaption className="demo-output-caption"><span>Generated demonstration image</span><span className="demo-badge">AI generated</span></figcaption>
+                    <figcaption className="demo-output-caption"><span className="demo-badge">AI-generated image</span></figcaption>
                   </figure>
                 ) : (
                   <div className="demo-empty">
-                    <div className="generation-preview"><span>Your image</span><h3>{scenario === "fictional-profile" ? "A portrait of a fictional person" : "A fictional kitchen scene"}</h3><p>{scenario === "fictional-profile" ? "A fictional adult portrait, with a neutral background and natural light." : "A fictional person looking at a phone in a quiet kitchen."}</p></div>
-                    <p className="demo-status">{demoState === "loading" ? "Creating one image. This can take a few seconds." : demoState === "error" ? demoError : demoAvailability === "ready" ? "Your result will appear here, labeled as AI-generated." : "No image has been generated."}</p>
+                    <p className="demo-status">{demoState === "loading" ? "Creating your image…" : demoState === "error" ? demoError : "The generated image will appear here."}</p>
                   </div>
                 )}
               </div>
             </div>
+            )}
           </div>
         </section>
-        <div className="lab-stage"><AsciiFace className="lab-face" /><VisualLearning page="lab" /></div>
+        <div className={demoAvailability === "ready" ? "lab-stage" : undefined}>
+          {demoAvailability === "ready" && <AsciiFace className="lab-face" />}
+          <VisualLearning page="lab" />
+        </div>
         </>
         )}
 
@@ -243,7 +234,7 @@ export default function Experience({ page = "home", children }: { page?: Reading
 
       <footer className="site-footer">
         <div className="container footer-inner">
-          <nav className="footer-nav" aria-label="More"><a href="/references">References</a><a href="/voice">Voice demo</a><a href="/findings">Findings</a><a href="/legal">Legal</a><a href="/research-notes">Research notes</a><a href="/project">About the project</a></nav>
+          <nav className="footer-nav" aria-label="More"><a href="/references">References</a><a href="/voice" aria-current={page === "voice" ? "page" : undefined}>Voice lab</a><a href="/findings">Findings</a><a href="/legal">Legal</a><a href="/research-notes">Research notes</a><a href="/project">About the project</a></nav>
         </div>
       </footer>
     </div>

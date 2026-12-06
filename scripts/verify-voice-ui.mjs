@@ -5,9 +5,10 @@ import puppeteer from 'puppeteer-core';
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
 const page = await browser.newPage();
 const errors = [];
+const base = process.env.TEST_BASE_URL || 'http://localhost:3000';
 page.on('pageerror', error => errors.push(error.message));
 try {
-  await page.goto('http://localhost:3000/voice', { waitUntil: 'networkidle0' });
+  await page.goto(`${base}/voice`, { waitUntil: 'networkidle0' });
   await (await page.$('input[type=file]')).uploadFile('.local/qa/synthetic-reference.wav');
   await page.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some(el => el.textContent === 'Recording ready.'));
   await page.type('textarea', 'This is a synthetic test voice. I am reading a short sentence for a classroom audio demonstration.');

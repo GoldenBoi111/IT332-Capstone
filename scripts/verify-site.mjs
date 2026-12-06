@@ -9,7 +9,7 @@ const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 let paidRequests = 0;
 page.on('request', request => { if (request.method() === 'POST' && request.url().includes('/api/demo')) paidRequests++; });
-const base = 'http://localhost:3000';
+const base = process.env.TEST_BASE_URL || 'http://localhost:3000';
 const routes = ['/', '/threats', '/cases', '/evidence', '/protect', '/call', '/lab', '/findings', '/legal', '/references', '/project', '/research-notes', '/voice', '/cases/lastpass'];
 async function clickText(selector, text) {
   const handles = await page.$$(selector);
@@ -57,19 +57,27 @@ try {
       await page.waitForSelector('.choice-feedback');
       await clickText('.turn-controls button', turn === 2 ? 'Finish scenario' : 'Next');
     }
-    await page.waitForFunction(() => document.querySelector('.turn-index')?.textContent === 'SCENARIO COMPLETE');
+    await page.waitForFunction(() => document.querySelector('.turn-index')?.textContent === 'Scenario complete');
   }
+  await page.setRequestInterception(true);
+  const serveOfflineImageStatus = request => {
+    if (request.method() === 'GET' && new URL(request.url()).pathname === '/api/demo') {
+      return request.respond({ contentType: 'application/json', body: JSON.stringify({ available: false }) });
+    }
+    return request.continue();
+  };
+  page.on('request', serveOfflineImageStatus);
   await page.goto(base + '/lab', { waitUntil: 'networkidle0' });
+  assert.match(await page.$eval('main [role="status"]', el => el.textContent), /Image generation is currently unavailable/);
+  assert.equal(await page.$('.demo-shell'), null);
   for (let i = 0; i < 5; i++) {
     await clickText('.verification-exercise button', i === 1 ? 'Yes' : 'No');
     await page.waitForSelector('.exercise-feedback');
     assert((await page.$eval('.exercise-feedback', el => el.textContent)).startsWith('Correct.'));
     await clickText('.verification-exercise button', i === 4 ? 'Start again' : 'Next example');
   }
-  await page.$eval('.live-generation-disclosure summary', el => el.click());
-  await clickText('.scenario-option', 'Everyday scene');
-  assert((await page.$eval('.generation-preview h3', el => el.textContent)).includes('fictional kitchen scene'));
-  await page.$eval('.live-generation-disclosure summary', el => el.click());
+  await page.setRequestInterception(false);
+  page.off('request', serveOfflineImageStatus);
   await page.goto(base + '/threats', { waitUntil: 'networkidle0' });
   for (const technology of ['Cloned voice', 'Altered video', 'False identity']) {
     await clickText('.learning-choices button', technology);
@@ -91,6 +99,8 @@ try {
     assert((await page.$eval('.legal-focus h2', el => el.textContent)).length > 20);
   }
   await page.goto(base + '/references', { waitUntil: 'networkidle0' });
+  await clickText('.learning-choices button', 'Government & law');
+  assert((await page.$eval('.reference-results', el => el.textContent)).includes('Scammers use AI to enhance their family emergency schemes'));
   await page.type('.reference-search input', 'New Jersey');
   assert.equal(await page.$$eval('.reference-record', els => els.length), 1);
   await page.$eval('.reference-record summary', el => el.click());

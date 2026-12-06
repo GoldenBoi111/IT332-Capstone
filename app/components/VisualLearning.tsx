@@ -118,7 +118,6 @@ function FindingsExplorer() {
     <Header title="Findings" />
     <ChoiceBar label="Choose a finding" options={["Verify the request", "Check the statistics", "Check the detector"]} active={active} onChange={setActive} />
     <div className="finding-focus" aria-live="polite"><h2>{item.title}</h2><div className="thinking-shift"><div><span>Initial reaction</span><p>{item.before}</p></div><ArrowRight aria-hidden="true" /><div><span>Follow-up check</span><p>{item.after}</p></div></div><p>{item.detail}</p><Ref id={item.ref} /><a className="button button-primary" href={item.link}>{item.action}<ArrowRight aria-hidden="true" /></a></div>
-    <div className="learning-subheading"><h2>Project results and remaining work</h2></div><div className="outcome-lanes"><article><span className="outcome-marker"><Check aria-hidden="true" /></span><h3>Built</h3><p>This website includes sourced case records, charts and practice exercises.</p></article><article><span className="outcome-marker"><FileText aria-hidden="true" /></span><h3>Research findings</h3><p>A familiar voice, a detector score and approval for a transfer tell you different things.</p></article><article><span className="outcome-marker"><Search aria-hidden="true" /></span><h3>Still to test</h3><p>We haven't tested the site with participants yet, so we don't know whether it improves their decisions.</p></article></div>
   </>;
 }
 
@@ -126,12 +125,31 @@ function ReferenceExplorer() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(0);
   const categories = ["All sources", "Research", "Government & law", "Technical & other"];
-  const visible = bibliography.filter(item => `${item.author} ${item.title} ${item.year}`.toLowerCase().includes(query.toLowerCase()) && (category === 0 || (category === 1 ? /research/i.test(item.kind) : category === 2 ? /government|statute|legislation|regulatory|enforcement|indictment|sentencing|advisory/i.test(item.kind) : /specification|technical|first-party|news/i.test(item.kind))));
+  const visible = bibliography.filter(item => `${item.author} ${item.title} ${item.year}`.toLowerCase().includes(query.trim().toLowerCase()) && (category === 0 || (category === 1 ? /research/i.test(item.kind) : category === 2 ? /government|statute|legislation|regulatory|enforcement|indictment|sentencing|advisory|consumer guidance/i.test(item.kind) : /specification|technical|first-party|news/i.test(item.kind))));
   return <><Header title="References" /><label className="reference-search"><Search aria-hidden="true" /><span className="sr-only">Search references</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Try voice, 2024, or New Jersey" /></label><ChoiceBar label="Source category" options={categories} active={category} onChange={setCategory} /><p className="result-count" aria-live="polite">{visible.length} sources</p><div className="reference-results">{visible.map(item => <details key={item.id} className="reference-record"><summary><span>{item.year}</span><span><strong>{item.title}</strong><small>{item.author}</small></span><span className="reference-kind">{item.kind}</span></summary><p>{item.note}</p><a className="visual-source" href={item.url} target="_blank" rel="noreferrer">Open original source ↗</a></details>)}</div>{!visible.length && <p>No matching sources. Try a broader topic or a different category.</p>}</>;
 }
 
 function ProjectOverview() {
-  return <><Header title="About the project" /><div className="project-journey"><div><Search aria-hidden="true" /><h2>Research</h2><p>We used government reports, original studies and accounts from the organizations involved.</p></div><ArrowRight aria-hidden="true" /><div><FileText aria-hidden="true" /><h2>Analyze</h2><p>We compared how the scams worked and checked what each statistic measured.</p></div><ArrowRight aria-hidden="true" /><div><Fingerprint aria-hidden="true" /><h2>Build & demonstrate</h2><p>We built charts and exercises that classmates can use during the presentation.</p></div></div><div className="project-facts"><span><strong>4 people</strong>equal charter contributions</span><span><strong>$40</strong>estimated project budget</span><span><strong>14 minutes</strong>proposed presentation plan</span></div><div className="research-takeaway"><h2>The proposed demo</h2><div className="demo-route"><a href="/call">Choose a response</a><ArrowRight aria-hidden="true" /><a href="/lab">Question the evidence</a><ArrowRight aria-hidden="true" /><a href="/evidence">Inspect the data</a></div><p>We haven't run a user study or recorded the group presentation. The site is free to use.</p></div></>;
+  return <>
+    <Header title="About the project" />
+    <div className="project-journey">
+      <div><Search aria-hidden="true" /><h2>Research</h2><p>We used government reports, original studies and accounts from the organizations involved.</p></div>
+      <ArrowRight aria-hidden="true" />
+      <div><FileText aria-hidden="true" /><h2>Analyze</h2><p>We compared how the scams worked and checked what each statistic measured.</p></div>
+      <ArrowRight aria-hidden="true" />
+      <div><Fingerprint aria-hidden="true" /><h2>Practice</h2><p>We turned the research into exercises about checking suspicious requests.</p></div>
+    </div>
+    <div className="research-takeaway">
+      <h2>Explore the site</h2>
+      <div className="demo-route">
+        <a href="/call">Practice a scenario</a>
+        <ArrowRight aria-hidden="true" />
+        <a href="/lab">Try the verification exercise</a>
+        <ArrowRight aria-hidden="true" />
+        <a href="/evidence">Inspect the data</a>
+      </div>
+    </div>
+  </>;
 }
 
 const noteTopics: { page: ReadingPage; label: string }[] = [
@@ -158,8 +176,8 @@ function ResearchNotes() {
 
 export default function VisualLearning({ page }: { page: ReadingPage }) {
   if (page === "research") return <ResearchNotes />;
-  if (page === "home") return <section className="learning-section"><div className="container"><div className="learning-entry"><a href="/threats"><Mic aria-hidden="true" /><span><strong>How is the identity copied?</strong></span><ArrowRight aria-hidden="true" /></a><a href="/cases"><FileText aria-hidden="true" /><span><strong>What happened in real cases?</strong></span><ArrowRight aria-hidden="true" /></a><a href="/lab"><Sparkles aria-hidden="true" /><span><strong>See how easy image generation is.</strong></span><ArrowRight aria-hidden="true" /></a></div></div></section>;
-  if (page === "call") return <section className="learning-section"><div className="container"><div className="debrief-strip"><Phone aria-hidden="true" /><span>Familiar voice</span><span aria-hidden="true">≠</span><ShieldCheck aria-hidden="true" /><span>Verified request</span></div><p className="diagram-note">These are fictional text scenarios. They let you practice a response; they do not test your ability to spot a cloned voice.</p></div></section>;
+  if (page === "home") return <section className="learning-section"><div className="container"><div className="learning-entry"><a href="/threats"><Mic aria-hidden="true" /><span><strong>How is the identity copied?</strong></span><ArrowRight aria-hidden="true" /></a><a href="/cases"><FileText aria-hidden="true" /><span><strong>What happened in real cases?</strong></span><ArrowRight aria-hidden="true" /></a><a href="/lab"><Sparkles aria-hidden="true" /><span><strong>Practice verifying a request</strong></span><ArrowRight aria-hidden="true" /></a></div></div></section>;
+  if (page === "call") return <section className="learning-section"><div className="container"><div className="debrief-strip"><Phone aria-hidden="true" /><span>Familiar voice or face</span><span>≠</span><ShieldCheck aria-hidden="true" /><span>Verified request</span></div></div></section>;
   return <section className="learning-section" id={page}><div className="container">
     {page === "threats" && <ThreatExplorer />}
     {page === "cases" && <CaseCatalog />}
@@ -169,7 +187,7 @@ export default function VisualLearning({ page }: { page: ReadingPage }) {
     {page === "findings" && <FindingsExplorer />}
     {page === "references" && <ReferenceExplorer />}
     {page === "project" && <ProjectOverview />}
-    {page === "lab" && <><div className="learning-heading"><h2>Could you verify this picture?</h2></div><VerificationExercise /></>}
+    {page === "lab" && <><h2 className="verification-heading">Which checks verify the request?</h2><VerificationExercise /></>}
 
   </div></section>;
 }

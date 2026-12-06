@@ -23,7 +23,7 @@ The default learning views are implemented in `app/components/VisualLearning.tsx
 
 Run `node --experimental-strip-types scripts/verify-research.mjs` for data-integrity checks. With the local server running, `node --experimental-strip-types scripts/verify-site.mjs` checks routes, responsive widths and learning interactions in headless Chrome. It never sends a paid image request. `npm run build` checks the production build.
 
-The presentation run-of-show and Canvas submission checklist are on `/project`. The website does not substitute for the team's narrated MP4, editable Google Slides link or delivery requirements. A completed participant study and revenue are not claimed.
+The presentation run-of-show and Canvas submission checklist are in [the team presentation outline](research/presentation-outline.md). The public project page summarizes the research approach and links to the learning activities.
 
 ## Enable the live image demo
 

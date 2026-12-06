@@ -1,7 +1,7 @@
 export const voiceScenarios = [
-  { id: "verification", title: "A familiar voice", text: "This is an AI-generated voice for a classroom demonstration. A familiar voice does not prove who is calling. Call the person back on a number you already know." },
-  { id: "payment", title: "A payment request", text: "This is a fictional classroom example spoken by an AI-generated voice. Please pause the transfer and call the approver using the company directory. Keep the usual payment checks in place." },
-  { id: "family", title: "An urgent call", text: "This is a fictional classroom example spoken by an AI-generated voice. Someone says a relative needs help right away. End the call and contact your relative on their saved number before sending money." },
+  { id: "verification", title: "A familiar voice", text: "This is an AI-generated voice. A familiar voice does not prove who is calling. Call the person back on a number you already know." },
+  { id: "payment", title: "A payment request", text: "This is an AI-generated voice. Please pause the transfer and call the approver using the company directory. Keep the usual payment checks in place." },
+  { id: "family", title: "An urgent call", text: "This is an AI-generated voice. Someone says a relative needs help right away. End the call and contact your relative on their saved number before sending money." },
 ] as const;
 
 export const maxVoiceUploadBytes = 3 * 1024 * 1024;

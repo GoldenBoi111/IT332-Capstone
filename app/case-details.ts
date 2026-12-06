@@ -51,14 +51,14 @@ export const caseDetails: Record<string, CaseDetails> = {
     ],
   },
   lastpass: {
-    location: "U.S.-based company", kind: "Company disclosure", amount: "Stopped", unit: "company reported no impact",
+    location: "U.S.-based company", kind: "Company disclosure", amount: "Stopped", unit: "employee reported the attempt",
     identity: "CEO voice", action: "Respond to an urgent request", technologies: ["voice-cloning"],
     target: "A LastPass employee", channel: "WhatsApp calls, texts and a voicemail",
     aiEvidence: "LastPass describes the voicemail as an audio deepfake of its CEO. It does not publish the model, reference recording or an independent forensic report.",
     sequence: [
       { title: "The CEO appears on WhatsApp", detail: "An employee received calls and messages from an impersonator, including a voicemail with a copied CEO voice." },
       { title: "The request breaks normal practice", detail: "The unexpected channel and pressure to act made the contact suspicious. A recognizable voice did not resolve those problems." },
-      { title: "The employee reports it", detail: "The employee ignored the messages and contacted security. LastPass reported no company impact; it did not disclose a payment demand or monetary loss." },
+      { title: "The employee reports it", detail: "The employee ignored the messages and reported the contact to the company's security team." },
     ],
   },
   "fcc-kramer": {
