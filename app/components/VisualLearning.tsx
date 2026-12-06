@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, FileText, Fingerprint, Lock, Mic, Phone, Search, ShieldCheck, User, Video } from "lucide-react";
+import { ArrowRight, Check, FileText, Fingerprint, Lock, Mic, Phone, Search, ShieldCheck, Sparkles, User, Video } from "lucide-react";
 import { aiReportBars, detectionBars } from "../data";
 import { bibliography, caseStudies, legalTopics, source, studies, technologies } from "../research";
 import FullResearch, { type ReadingPage } from "./ResearchReading";
@@ -158,7 +158,7 @@ function ResearchNotes() {
 
 export default function VisualLearning({ page }: { page: ReadingPage }) {
   if (page === "research") return <ResearchNotes />;
-  if (page === "home") return <section className="learning-section"><div className="container"><div className="learning-entry"><a href="/threats"><Mic aria-hidden="true" /><span><strong>How is the identity copied?</strong></span><ArrowRight aria-hidden="true" /></a><a href="/cases"><FileText aria-hidden="true" /><span><strong>What happened to real people?</strong></span><ArrowRight aria-hidden="true" /></a><a href="/call"><Phone aria-hidden="true" /><span><strong>What would you do?</strong></span><ArrowRight aria-hidden="true" /></a></div></div></section>;
+  if (page === "home") return <section className="learning-section"><div className="container"><div className="learning-entry"><a href="/threats"><Mic aria-hidden="true" /><span><strong>How is the identity copied?</strong></span><ArrowRight aria-hidden="true" /></a><a href="/cases"><FileText aria-hidden="true" /><span><strong>What happened in real cases?</strong></span><ArrowRight aria-hidden="true" /></a><a href="/lab"><Sparkles aria-hidden="true" /><span><strong>See how easy image generation is.</strong></span><ArrowRight aria-hidden="true" /></a></div></div></section>;
   if (page === "call") return <section className="learning-section"><div className="container"><div className="debrief-strip"><Phone aria-hidden="true" /><span>Familiar voice</span><span aria-hidden="true">≠</span><ShieldCheck aria-hidden="true" /><span>Verified request</span></div><p className="diagram-note">These are fictional text scenarios. They let you practice a response; they do not test your ability to spot a cloned voice.</p></div></section>;
   return <section className="learning-section" id={page}><div className="container">
     {page === "threats" && <ThreatExplorer />}
@@ -169,7 +169,7 @@ export default function VisualLearning({ page }: { page: ReadingPage }) {
     {page === "findings" && <FindingsExplorer />}
     {page === "references" && <ReferenceExplorer />}
     {page === "project" && <ProjectOverview />}
-    {page === "lab" && <><Header title="Image lab" /><VerificationExercise /></>}
+    {page === "lab" && <><div className="learning-heading"><h2>Could you verify this picture?</h2></div><VerificationExercise /></>}
 
   </div></section>;
 }

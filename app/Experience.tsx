@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import type { ReadingPage } from "./components/ResearchReading";
 import VisualLearning from "./components/VisualLearning";
-import AsciiWaveform from "./components/AsciiWaveform";
 import AsciiFace from "./components/AsciiFace";
 import { additionalScenarios } from "./exercises";
 import { source } from "./research";
@@ -111,7 +110,7 @@ export default function Experience({ page = "home", children }: { page?: Reading
       <header className="site-nav">
         <nav className="container nav-inner" aria-label="Main navigation">
           <div className="page-navigation">
-            {[["/", "Home", "home"], ["/threats", "Threats", "threats"], ["/cases", "Cases", "cases"], ["/evidence", "Evidence", "evidence"], ["/protect", "Protect yourself", "protect"], ["/call", "Try a scenario", "call"], ["/lab", "Image lab", "lab"], ["/voice", "Voice lab", "voice"], ["/findings", "Findings", "findings"], ["/legal", "Legal", "legal"], ["/research-notes", "Research notes", "research"]].map(([href, label, key]) => (
+            {[["/", "Home", "home"], ["/threats", "Threats", "threats"], ["/cases", "Cases", "cases"], ["/evidence", "Evidence", "evidence"], ["/protect", "Protection", "protect"], ["/call", "Scenarios", "call"], ["/lab", "Image demo", "lab"]].map(([href, label, key]) => (
               <a href={href} key={href} aria-current={page === key ? "page" : undefined}>{label}</a>
             ))}
           </div>
@@ -119,33 +118,12 @@ export default function Experience({ page = "home", children }: { page?: Reading
       </header>
 
       <main id="main">
-        {page === "home" && (
-        <section className="investigation-hero" id="top">
-          <AsciiWaveform />
-          <div className="container hero-grid">
-            <div className="hero-editorial">
-              <h1>How scammers<br />use <em>AI.</em></h1>
-              <p className="hero-description">Scammers use cloned voices and fake images to pose as people you know. Learn how these scams work and how to check a suspicious request.</p>
-              <div className="hero-actions">
-                <a className="button button-primary" href="/call">Try a scenario <ArrowUpRight className="inline-icon" /></a>
-                <a className="text-link" href="/cases">Read the cases <ArrowRight className="inline-icon" /></a>
-              </div>
-            </div>
-            <div className="identity-visual" role="img" aria-label="An editorial portrait fractured into coloured strips, illustrating manipulated identity. This photograph is not an AI detection test.">
-              <div className="portrait-base" />
-              <div className="portrait-slice slice-one" /><div className="portrait-slice slice-two" /><div className="portrait-slice slice-three" />
-              <div className="scan-cross cross-top">+</div><div className="scan-cross cross-bottom">+</div>
-
-
-              <span className="portrait-word" aria-hidden="true">REAL?</span>
-            </div>
+        {(page === "home" || page === "call") && (
+        <section className={`call-section ${page === "home" ? "home-call-section" : ""}`} id={page === "home" ? "top" : "call"}>
+          <div className={`container call-heading ${page === "home" ? "home-call-heading" : ""}`}>
+            {page === "home" ? <><h1>When a familiar voice asks for money.</h1><p>Pause, then choose what you would do.</p></> : <h1>Try a scenario</h1>}
+            {page === "call" && <div className="exercise-selector" role="group" aria-label="Choose a decision scenario">{[["family", "Family emergency"], ...additionalScenarios.map(item => [item.id, item.title])].map(([id, title]) => <button type="button" className="case-filter" key={id} aria-pressed={exerciseId === id} onClick={() => { setExerciseId(id); resetCall(); }}>{title}</button>)}</div>}
           </div>
-
-        </section>
-        )}
-        {page === "call" && (
-        <section className="hero call-section" id="call">
-          <div className="container call-heading"><h1>Scenarios</h1><div className="exercise-selector" role="group" aria-label="Choose a decision scenario">{[["family", "Family emergency"], ...additionalScenarios.map(item => [item.id, item.title])].map(([id, title]) => <button type="button" className="case-filter" key={id} aria-pressed={exerciseId === id} onClick={() => { setExerciseId(id); resetCall(); }}>{title}</button>)}</div></div>
           <div className="container">
             <div className="call-opening">
               <div className="call-scene">
@@ -171,7 +149,7 @@ export default function Experience({ page = "home", children }: { page?: Reading
                 </div>
                 {turn >= callTurns.length ? (
                   <div className="chapter-turn">
-                    <p className="turn-index">SCENARIO COMPLETE</p>
+                    <p className="turn-index">Scenario complete</p>
                     <p className="turn-prompt">You have finished this scenario.</p>
                     <p className="transcript-sub">Review the feedback or try another situation.</p>
                     <div className="turn-controls">
@@ -213,20 +191,17 @@ export default function Experience({ page = "home", children }: { page?: Reading
 
         {page === "lab" && (
         <>
-        <div className="lab-stage"><AsciiFace className="lab-face" /><VisualLearning page="lab" /></div>
-        <details className="live-generation-disclosure">
-        <summary>Try live image generation <span>Optional / fictional subjects only</span></summary>
-        <section className="section demo-section" id="demo">
+        <section className="section demo-section image-generation-section" id="demo">
           <div className="container">
             <div className="section-head">
-              <h2>Generate a fictional image</h2>
-              <p>Create a fictional image to see how someone could use generated media in a false profile or story.</p>
+              <h1>Generate a fictional image.</h1>
+              <p>Create a fictional portrait or scene. Seeing one made here shows why a familiar face alone cannot prove who sent a message.</p>
             </div>
             <div className="demo-shell">
               <div className="demo-copy">
                 <p>Fictional subjects only. No face or voice uploads.</p>
                 <p className={`demo-availability ${demoAvailability}`} role="status">
-                  {demoAvailability === "loading" ? "Checking image generation…" : demoAvailability === "ready" ? "Live image generation is ready." : "Live image generation is currently unavailable. The verification activity still works."}
+                  {demoAvailability === "loading" ? "Checking the image service…" : demoAvailability === "ready" ? "Live image generation is ready." : "Image generation is offline. Please try again later."}
                 </p>
                 <div className="scenario-picker" role="group" aria-label="Choose a fictional image scenario">
                   <button className="scenario-option" type="button" aria-pressed={scenario === "fictional-profile"} onClick={() => setScenario("fictional-profile")}>
@@ -250,7 +225,7 @@ export default function Experience({ page = "home", children }: { page?: Reading
                   </figure>
                 ) : (
                   <div className="demo-empty">
-                    <div className="generation-preview"><span>What you’re making</span><h3>{scenario === "fictional-profile" ? "A portrait of a fictional person" : "A fictional kitchen scene"}</h3><p>{scenario === "fictional-profile" ? "A fictional adult portrait, with a neutral background and natural light." : "A fictional person looking at a phone in a quiet kitchen."}</p></div>
+                    <div className="generation-preview"><span>Your image</span><h3>{scenario === "fictional-profile" ? "A portrait of a fictional person" : "A fictional kitchen scene"}</h3><p>{scenario === "fictional-profile" ? "A fictional adult portrait, with a neutral background and natural light." : "A fictional person looking at a phone in a quiet kitchen."}</p></div>
                     <p className="demo-status">{demoState === "loading" ? "Creating one image. This can take a few seconds." : demoState === "error" ? demoError : demoAvailability === "ready" ? "Your result will appear here, labeled as AI-generated." : "No image has been generated."}</p>
                   </div>
                 )}
@@ -258,7 +233,7 @@ export default function Experience({ page = "home", children }: { page?: Reading
             </div>
           </div>
         </section>
-        </details>
+        <div className="lab-stage"><AsciiFace className="lab-face" /><VisualLearning page="lab" /></div>
         </>
         )}
 
@@ -268,8 +243,7 @@ export default function Experience({ page = "home", children }: { page?: Reading
 
       <footer className="site-footer">
         <div className="container footer-inner">
-          <nav className="footer-nav" aria-label="Footer"><a href="/references">References</a><a href="/project">About the project</a></nav>
-          {page === "home" && <a href="https://unsplash.com/photos/6W4F62sN_yI">Photo: Unsplash</a>}
+          <nav className="footer-nav" aria-label="More"><a href="/references">References</a><a href="/voice">Voice demo</a><a href="/findings">Findings</a><a href="/legal">Legal</a><a href="/research-notes">Research notes</a><a href="/project">About the project</a></nav>
         </div>
       </footer>
     </div>
