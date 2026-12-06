@@ -28,6 +28,20 @@ try {
     assert(hrefs.every(href => !href.includes('undefined')), `${route} contains invalid links`);
     console.log(`Route OK ${route}`);
   }
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  assert.doesNotMatch(await page.$eval('main', el => el.innerText), /Pause, then choose what you would do\.|Fictional scenario \/ Family emergency/);
+  assert(await page.$eval('.call-audio audio', audio => audio.paused && audio.currentTime === 0));
+  await clickText('.call-audio button', 'Play call');
+  await page.waitForSelector('.call-audio-waveform [data-played]');
+  await clickText('.call-audio button', 'Pause call');
+  assert(await page.$eval('.call-audio audio', audio => audio.paused && audio.currentTime > 0 && !audio.ended));
+  await clickText('.call-audio button', 'Play call');
+  await page.waitForFunction(() => document.querySelector('.call-audio button')?.textContent === 'Replay call');
+  await clickText('.call-audio button', 'Replay call');
+  await page.waitForFunction(() => {
+    const audio = document.querySelector('.call-audio audio');
+    return audio && !audio.paused && audio.currentTime > 0 && audio.currentTime < audio.duration;
+  });
   await page.goto(base + '/research-notes', { waitUntil: 'networkidle0' });
   for (let topic = 0; topic < 10; topic++) {
     await page.select('.note-topic select', String(topic));
@@ -51,13 +65,27 @@ try {
   await page.goto(base + '/call', { waitUntil: 'networkidle0' });
   for (const scenario of ['Family emergency', 'A confidential transfer', 'A remote hire']) {
     await clickText('.exercise-selector button', scenario);
+    const opening = await page.$eval('.opening-quote h2', el => el.textContent);
     for (let turn = 0; turn < 3; turn++) {
       const button = await page.$('.choice-button');
       await button.click();
       await page.waitForSelector('.choice-feedback');
       await clickText('.turn-controls button', turn === 2 ? 'Finish scenario' : 'Next');
+      if (turn === 0) {
+        assert.notEqual(await page.$eval('.opening-quote h2', el => el.textContent), opening);
+        await page.waitForFunction(() => document.activeElement?.classList.contains('turn-prompt'));
+        await clickText('.turn-controls button', 'Previous');
+        assert.equal(await page.$eval('.choice-button', el => el.getAttribute('aria-pressed')), 'true');
+        await clickText('.turn-controls button', 'Next');
+      }
     }
     await page.waitForFunction(() => document.querySelector('.turn-index')?.textContent === 'Scenario complete');
+    assert.equal(await page.$$eval('.scenario-recap li', items => items.length), 3);
+    await clickText('.turn-controls button', 'Review answers');
+    assert.equal(await page.$eval('.choice-button', el => el.getAttribute('aria-pressed')), 'true');
+    await clickText('.turn-controls button', 'Finish scenario');
+    await clickText('.turn-controls button', 'Replay');
+    assert.equal(await page.$eval('.choice-button', el => el.getAttribute('aria-pressed')), 'false');
   }
   await page.setRequestInterception(true);
   const serveOfflineImageStatus = request => {

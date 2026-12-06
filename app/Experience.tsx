@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import type { ReadingPage } from "./components/ResearchReading";
 import VisualLearning from "./components/VisualLearning";
 import AsciiFace from "./components/AsciiFace";
+import CallAudio from "./components/CallAudio";
 import { additionalScenarios } from "./exercises";
 import { source } from "./research";
 
@@ -12,6 +13,8 @@ type DemoAvailability = { available: boolean };
 
 const familyCallTurns = [
   {
+    scene: "Please. I need money now.",
+    context: "A relative says there has been an accident. They ask you to send money immediately.",
     prompt: "What do you do first?",
     choices: ["Send the money now", "Ask for details, then decide", "Hang up and call a saved number"],
     feedback: [
@@ -22,7 +25,9 @@ const familyCallTurns = [
     takeaway: "Call a number you already know.",
   },
   {
-    prompt: "The caller says not to tell anyone. They need a wire transfer in the next few minutes.",
+    scene: "Please keep this between us.",
+    context: "The caller insists on a wire transfer within minutes and asks you to tell no one.",
+    prompt: "How do you check the story?",
     choices: ["Keep it private and act", "Call another family member", "Ask the caller to video call"],
     feedback: [
       "Someone asking you to keep an urgent payment secret is a reason to pause and contact your relative.",
@@ -32,14 +37,16 @@ const familyCallTurns = [
     takeaway: "Check with someone else using their known contact details.",
   },
   {
-    prompt: "You reach your relative on their saved number. They are safe and know nothing about the call.",
+    scene: "Your relative answers.",
+    context: "You call their saved number. They are safe and know nothing about the request.",
+    prompt: "What do you do with the suspicious call details?",
     choices: ["Report and preserve details", "Call the first number back", "Delete the messages"],
     feedback: [
       "Keep the number, time, messages, and payment details. Report through the relevant agency and financial institution.",
       "Calling the suspicious number back does not independently verify the caller.",
       "Preserve messages and details before reporting. They may help investigators.",
     ],
-    takeaway: "Calling the saved number let you check the story.",
+    takeaway: "Save the details and report the attempt.",
   },
 ] as const;
 
@@ -48,7 +55,9 @@ export default function Experience({ page = "home", children }: { page?: Reading
   const exercise = additionalScenarios.find(item => item.id === exerciseId);
   const callTurns = exercise?.turns ?? familyCallTurns;
   const [turn, setTurn] = useState(0);
-  const [choice, setChoice] = useState<number | null>(null);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const questionHeading = useRef<HTMLHeadingElement>(null);
+  const focusQuestion = useRef(false);
   const [demoAvailability, setDemoAvailability] = useState<"loading" | "ready" | "unavailable">("loading");
   const [scenario, setScenario] = useState<"fictional-profile" | "fictional-scene">("fictional-profile");
   const [demoState, setDemoState] = useState<"idle" | "loading" | "error" | "ready">("idle");
@@ -66,20 +75,24 @@ export default function Experience({ page = "home", children }: { page?: Reading
       });
   }, [page]);
 
-  const selectedTurn = turn >= 0 ? callTurns[turn] : null;
+  const selectedTurn = callTurns[turn];
+  const choice = answers[turn];
 
-  function nextTurn() {
-    setChoice(null);
-    setTurn((current) => Math.min(current + 1, callTurns.length - 1));
+  useEffect(() => {
+    if (focusQuestion.current) {
+      focusQuestion.current = false;
+      questionHeading.current?.focus();
+    }
+  }, [turn]);
+
+  function goToTurn(next: number) {
+    focusQuestion.current = true;
+    setTurn(next);
   }
 
-  function previousTurn() {
-    setChoice(null);
-    setTurn((current) => Math.max(current - 1, 0));
-  }
-
-  function resetCall() {
-    setChoice(null);
+  function resetCall(focus = false) {
+    setAnswers({});
+    focusQuestion.current = focus;
     setTurn(0);
   }
 
@@ -121,48 +134,55 @@ export default function Experience({ page = "home", children }: { page?: Reading
         {(page === "home" || page === "call") && (
         <section className={`call-section ${page === "home" ? "home-call-section" : ""}`} id={page === "home" ? "top" : "call"}>
           <div className={`container call-heading ${page === "home" ? "home-call-heading" : ""}`}>
-            {page === "home" ? <><h1>When a familiar voice asks for money.</h1><p>Pause, then choose what you would do.</p></> : <h1>Try a scenario</h1>}
+            <h1>{page === "home" ? "When a familiar voice asks for money." : "Try a scenario"}</h1>
             {page === "call" && <div className="exercise-selector" role="group" aria-label="Choose a decision scenario">{[["family", "Family emergency"], ...additionalScenarios.map(item => [item.id, item.title])].map(([id, title]) => <button type="button" className="case-filter" key={id} aria-pressed={exerciseId === id} onClick={() => { setExerciseId(id); resetCall(); }}>{title}</button>)}</div>}
           </div>
           <div className="container">
-            <div className="call-opening">
+            <div className={selectedTurn ? "call-opening" : "call-opening call-complete"}>
+              {selectedTurn && (
               <div className="call-scene">
-                <div className="scene-top">
-                  <span className="scene-state">Fictional scenario / {exercise?.title ?? "Family emergency"}</span>
-                </div>
                 <div className="opening-quote">
-                  <blockquote><h3>{exercise?.quote ?? "Please. I need money now."}</h3></blockquote>
-                  <p className="lead">{exercise?.context ?? "A relative says there has been an accident. You are asked to act before you can check."}</p>
+                  <h2>{selectedTurn.scene}</h2>
+                  <p className="lead">{selectedTurn.context}</p>
                 </div>
+                {page === "home" && turn === 0 && <CallAudio />}
                 <a className="source-inline" href={source(exercise?.ref ?? "ftc-voice").url} target="_blank" rel="noreferrer">Research behind this scenario</a>
               </div>
-              <div className="chapter-panel" aria-live="polite">
-                {turn >= callTurns.length ? (
+              )}
+              <div className="chapter-panel">
+                {!selectedTurn ? (
                   <div className="chapter-turn">
                     <p className="turn-index">Scenario complete</p>
+                    <h2 className="turn-prompt" tabIndex={-1} ref={questionHeading}>What to remember</h2>
+                    <ol className="scenario-recap">
+                      {callTurns.map(step => <li key={step.takeaway}>{step.takeaway}</li>)}
+                    </ol>
                     <div className="turn-controls">
+                      <button className="button button-quiet" type="button" onClick={() => goToTurn(callTurns.length - 1)}><ArrowLeft className="inline-icon" aria-hidden="true" /> Review answers</button>
+                      <button className="button button-quiet" type="button" onClick={() => resetCall(true)}><RotateCcw className="inline-icon" aria-hidden="true" /> Replay</button>
                       <a className="button button-primary" href="/protect">How to verify <ShieldCheck className="inline-icon" aria-hidden="true" /></a>
-                      <button className="button button-quiet" type="button" onClick={resetCall}><RotateCcw className="inline-icon" aria-hidden="true" /> Replay</button>
                     </div>
                   </div>
-                ) : selectedTurn ? (
+                ) : (
                 <div className="chapter-turn">
                   <p className="turn-index">Step {turn + 1} of {callTurns.length}</p>
-                  <p className="turn-prompt">{selectedTurn.prompt}</p>
+                  <h2 className="turn-prompt" tabIndex={-1} ref={questionHeading}>{selectedTurn.prompt}</h2>
                   <div className="choice-list" role="group" aria-label="Choose what you would do">
                     {selectedTurn.choices.map((item, index) => (
-                      <button className="choice-button" key={item} type="button" aria-pressed={choice === index} onClick={() => setChoice(index)}>
+                      <button className="choice-button" key={item} type="button" aria-pressed={choice === index} onClick={() => setAnswers(current => ({ ...current, [turn]: index }))}>
                         <span>{item}</span><ArrowRight className="inline-icon choice-arrow" aria-hidden="true" />
                       </button>
                     ))}
                   </div>
-                  {choice !== null && <div className="choice-feedback"><strong>{selectedTurn.takeaway}</strong><p>{selectedTurn.feedback[choice]}</p></div>}
+                  {choice !== undefined && <div className="choice-feedback" role="status"><strong>{selectedTurn.takeaway}</strong><p>{selectedTurn.feedback[choice]}</p></div>}
                   <div className="turn-controls">
-                    {turn > 0 ? <button className="button button-quiet" type="button" onClick={previousTurn}><ArrowLeft className="inline-icon" aria-hidden="true" /> Previous</button> : <span />}
-                    {turn < callTurns.length - 1 ? <button className="button button-primary" type="button" onClick={nextTurn} disabled={choice === null}>Next <ArrowRight className="inline-icon" aria-hidden="true" /></button> : <button className="button button-primary" type="button" onClick={() => setTurn(callTurns.length)} disabled={choice === null}>Finish scenario <Check className="inline-icon" aria-hidden="true" /></button>}
+                    {turn > 0 ? <button className="button button-quiet" type="button" onClick={() => goToTurn(turn - 1)}><ArrowLeft className="inline-icon" aria-hidden="true" /> Previous</button> : <span />}
+                    <button className="button button-primary" type="button" onClick={() => goToTurn(turn + 1)} disabled={choice === undefined}>
+                      {turn < callTurns.length - 1 ? <>Next <ArrowRight className="inline-icon" aria-hidden="true" /></> : <>Finish scenario <Check className="inline-icon" aria-hidden="true" /></>}
+                    </button>
                   </div>
                 </div>
-              ) : null}
+              )}
               </div>
             </div>
           </div>

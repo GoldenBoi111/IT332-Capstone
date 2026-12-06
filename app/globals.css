@@ -43,12 +43,16 @@ p { max-width: var(--measure-copy); }
 .hero { position: relative; min-height: min(740px, calc(100svh - 72px)); display: grid; align-items: center; padding-block: var(--space-lg); border-bottom: 1px solid var(--color-rule); }
 .call-opening { max-width: 1240px; margin-inline: auto; }
 .call-scene { min-width: 0; border-block: 1px solid var(--color-rule); }
-.scene-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); min-height: 40px; border-bottom: 1px solid var(--color-rule); color: var(--color-muted); font-size: .84rem; }
-.scene-state { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--color-ink-2); }
-.scene-state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--color-accent); }
 .opening-quote { padding-block: var(--space-lg); text-align: center; }
 .opening-quote h1 { max-width: 18ch; margin-inline: auto; font-size: clamp(2.8rem, 5.4vw, 5.2rem); line-height: .98; }
 .opening-quote .lead { max-width: 52ch; margin: var(--space-sm) auto 0; color: var(--color-ink-2); font-size: 1rem; line-height: 1.5; }
+.call-audio { display: flex; align-items: center; gap: 16px; padding-block: 12px; border-block: 1px solid var(--color-rule); }
+.call-audio-controls { min-width: 0; flex: 1; }
+.call-audio .button { min-height: 44px; flex: none; }
+.call-audio-label { margin-top: 4px; color: var(--color-muted); font-size: .75rem; }
+.call-audio-waveform { height: 32px; display: flex; align-items: center; gap: 3px; }
+.call-audio-waveform span { flex: 1; max-width: 5px; border-radius: 3px; background: var(--color-cool); opacity: .5; }
+.call-audio-waveform span[data-played] { background: var(--color-accent); opacity: 1; }
 .button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: var(--space-xs); padding: 0 var(--space-md); border: 1px solid var(--color-rule-2); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-ink); font-size: .98rem; font-weight: 500; text-decoration: none; transition: transform var(--dur-micro) var(--ease-out), border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
 .button:hover { border-color: var(--color-ink-2); }
 .button:active { transform: scale(.98); }
@@ -306,9 +310,9 @@ em {font-style:normal;color:var(--color-accent)}
 .call-heading {margin-bottom:45px}
 .call-heading h2 {font-size:clamp(32px,4vw,54px);max-width:24ch;margin-top:20px}
 .call-opening {display:grid;grid-template-columns:1fr 1fr;gap:56px}
+.call-opening.call-complete {grid-template-columns:minmax(0, 1fr);max-width:740px;margin-inline:0}
 .opening-quote {text-align:left;padding-block:30px}
-.opening-quote blockquote {margin:0}
-.opening-quote h3 {font-size:clamp(30px,3.4vw,48px);max-width:17ch;line-height:1.1}
+.opening-quote h2 {font-size:clamp(30px,3.4vw,48px);max-width:17ch;line-height:1.1}
 .opening-quote .lead {margin-left:0;font-size:15px}
 .scene-disclaimer {display:block;font-size:11px}
 .scene-disclaimer a {white-space:normal;margin-top:8px}
@@ -318,6 +322,9 @@ em {font-style:normal;color:var(--color-accent)}
 .choice-button {padding:14px 16px;background:#101510;align-items:center;font-size:14px;border-radius:0}
 .choice-button:hover {background:#202a19;border-color:var(--color-accent)}
 .turn-controls {margin-top:18px}
+.call-complete .turn-controls {justify-content:flex-start;flex-wrap:wrap}
+.scenario-recap {padding-inline-start:24px;color:var(--color-ink-2);line-height:1.5}
+.scenario-recap li + li {margin-top:8px}
 .section {padding-block:105px;border-bottom:1px solid var(--color-rule)}
 .section-head {margin-bottom:50px}
 .section-head h2 {font-size:clamp(38px,5vw,65px);letter-spacing:-.055em}
@@ -367,7 +374,7 @@ em {font-style:normal;color:var(--color-accent)}
 .hero-topics{font-size:8px;margin-top:28px}.identity-visual{height:420px;margin-top:8px}
 .hero-baseline{font-size:7px;gap:12px;margin-top:15px}.hero-baseline span{max-width:23ch}
 .call-opening{grid-template-columns:1fr}.call-section,.section{padding-block:65px}
-.call-heading{margin-bottom:30px}.opening-quote h3{font-size:35px}
+.call-heading{margin-bottom:30px}.opening-quote h2{font-size:35px}
 .case-summary{grid-template-columns:1fr 24px}.case-summary h3{grid-column:1;font-size:21px}
 .case-summary::after{grid-column:2}.case-details{margin-left:0}
 .section-head{margin-bottom:30px}.demo-copy{padding:25px}.demo-stage{min-height:350px}
