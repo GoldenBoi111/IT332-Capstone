@@ -20,23 +20,11 @@ assert.throws(() => validateReferenceWav(truncated), /incomplete/);
 const stereo = reference(); stereo.writeUInt16LE(2, 22);
 assert.throws(() => validateReferenceWav(stereo));
 
-const all = await (await fetch(`${base}/api/cases`)).json();
-assert.equal(all.total, 6);
-for (const record of all.records) {
-  assert.equal(record.sequence.length, 3);
-  assert(record.aiEvidence.length > 50);
-  const response = await fetch(`${base}/api/cases/${record.id}`);
-  assert.equal(response.status, 200);
-  assert.deepEqual((await response.json()).record, record);
-}
-assert.equal((await fetch(`${base}/api/cases/missing`)).status, 404);
-assert.equal((await fetch(`${base}/api/cases?topic=unknown`)).status, 400);
-assert.equal((await fetch(`${base}/api/cases?q=${'x'.repeat(121)}`)).status, 400);
-assert.equal((await (await fetch(`${base}/api/cases?q=missouri`)).json()).total, 1);
-assert.equal((await (await fetch(`${base}/api/cases?q=not-a-real-case`)).json()).total, 0);
-const voices = await (await fetch(`${base}/api/cases?topic=voice-cloning`)).json();
-assert.equal(voices.total, 5);
-assert(voices.records.every(item => item.technologies.includes('voice-cloning')));
+const deepfakeStatus = await fetch(`${base}/api/deepfake`);
+assert.equal(deepfakeStatus.status, 200);
+assert.equal(deepfakeStatus.headers.get('cache-control'), 'no-store');
+assert.equal((await fetch(`${base}/api/deepfake`, { method: 'POST' })).status, 403);
+assert.equal((await fetch(`${base}/api/impersonation`, { method: 'POST' })).status, 403);
 
 const availability = await fetch(`${base}/api/voice`);
 assert.equal(availability.status, 200);

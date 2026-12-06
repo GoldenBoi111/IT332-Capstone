@@ -2,16 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, Check, RotateCcw, ShieldCheck, Sparkles, Video } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, RotateCcw, ShieldCheck, Video } from "lucide-react";
 import type { ReadingPage } from "./components/ResearchReading";
 import VisualLearning, { type ThreatLessonTopic } from "./components/VisualLearning";
-import AsciiFace from "./components/AsciiFace";
 import CallAudio from "./components/CallAudio";
 import { additionalScenarios } from "./exercises";
 import { familyDialogue, familyFailureDialogue, familyVideoTurn } from "./family-dialogue";
 import { source } from "./research";
 
-type DemoAvailability = { available: boolean };
 type ScenarioTurn = {
   prompt: string;
   choices: readonly string[];
@@ -73,22 +71,6 @@ export default function Experience({ page = "home", lesson, children }: { page?:
   const questionHeading = useRef<HTMLHeadingElement>(null);
   const videoFrame = useRef<HTMLElement>(null);
   const focusQuestion = useRef(false);
-  const [demoAvailability, setDemoAvailability] = useState<"loading" | "ready" | "unavailable">("loading");
-  const [scenario, setScenario] = useState<"fictional-profile" | "fictional-scene">("fictional-profile");
-  const [demoState, setDemoState] = useState<"idle" | "loading" | "error" | "ready">("idle");
-  const [demoError, setDemoError] = useState("");
-  const [imageDataUrl, setImageDataUrl] = useState("");
-
-  useEffect(() => {
-    if (page === "lab") fetch("/api/demo", { cache: "no-store" })
-      .then((response) => response.json() as Promise<DemoAvailability>)
-      .then((availability) => {
-        setDemoAvailability(availability.available ? "ready" : "unavailable");
-      })
-      .catch(() => {
-        setDemoAvailability("unavailable");
-      });
-  }, [page]);
 
   const choice = answers[turn];
   const familyScene = exercise ? undefined : familyDialogue[turn]?.[turn === 0 ? 0 : answers[turn - 1]];
@@ -136,26 +118,6 @@ export default function Experience({ page = "home", lesson, children }: { page?:
       for (let step = turn; step < callTurns.length; step++) delete next[step];
       return next;
     });
-  }
-
-  async function generateDemo() {
-    setDemoState("loading");
-    setDemoError("");
-    setImageDataUrl("");
-    try {
-      const response = await fetch("/api/demo", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scenario }),
-      });
-      const result = (await response.json()) as { imageDataUrl?: string; error?: string };
-      if (!response.ok || !result.imageDataUrl) throw new Error(result.error || "The generation request could not be completed.");
-      setImageDataUrl(result.imageDataUrl);
-      setDemoState("ready");
-    } catch (error) {
-      setDemoError(error instanceof Error ? error.message : "The generation request could not be completed.");
-      setDemoState("error");
-    }
   }
 
 
@@ -278,59 +240,7 @@ export default function Experience({ page = "home", lesson, children }: { page?:
 
 
 
-        {page === "lab" && (
-        <>
-        <section className="section demo-section image-generation-section" id="demo" data-availability={demoAvailability}>
-          <div className="container">
-            <div className="section-head">
-              <h1>Image lab</h1>
-              <p>Practice checking requests that come with convincing images or voices.</p>
-            </div>
-            {demoAvailability !== "ready" ? (
-              <p role="status">{demoAvailability === "loading" ? "Checking image generation availability…" : "Image generation is currently unavailable. Try the verification exercise below."}</p>
-            ) : (
-            <div className="demo-shell">
-              <div className="demo-copy">
-                <p>Create a fictional portrait or scene.</p>
-                <div className="scenario-picker" role="group" aria-label="Choose a fictional image scenario">
-                  <button className="scenario-option" type="button" aria-pressed={scenario === "fictional-profile"} disabled={demoState === "loading"} onClick={() => setScenario("fictional-profile")}>
-                    <span>Portrait</span>{scenario === "fictional-profile" ? <Check className="inline-icon" aria-hidden="true" /> : null}
-                  </button>
-                  <button className="scenario-option" type="button" aria-pressed={scenario === "fictional-scene"} disabled={demoState === "loading"} onClick={() => setScenario("fictional-scene")}>
-                    <span>Everyday scene</span>{scenario === "fictional-scene" ? <Check className="inline-icon" aria-hidden="true" /> : null}
-                  </button>
-                </div>
-                <button className="button button-primary" type="button" onClick={generateDemo} disabled={demoState === "loading"}>
-                  {demoState === "loading" ? <><span className="spinner" aria-hidden="true" /> Generating</> : <><Sparkles className="inline-icon" aria-hidden="true" /> Generate image</>}
-                </button>
-              </div>
-              <div className="demo-stage" aria-live="polite">
-                {demoState === "ready" && imageDataUrl ? (
-                  <figure style={{ margin: 0 }}>
-                    {/* Provider output is remote and returned only after the server validates it. */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img className="demo-image" src={imageDataUrl} alt="AI-generated fictional image for the educational demonstration" />
-                    <figcaption className="demo-output-caption"><span className="demo-badge">AI-generated image</span></figcaption>
-                  </figure>
-                ) : (
-                  <div className="demo-empty">
-                    <p className="demo-status">{demoState === "loading" ? "Creating your image…" : demoState === "error" ? demoError : "The generated image will appear here."}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-            )}
-          </div>
-        </section>
-        <div className={demoAvailability === "ready" ? "lab-stage" : undefined}>
-          {demoAvailability === "ready" && <AsciiFace className="lab-face" />}
-          <VisualLearning page="lab" />
-        </div>
-        </>
-        )}
-
-
-        {children ?? (page !== "lab" && <VisualLearning page={page} />)}
+        {children ?? <VisualLearning page={page} />}
       </main>
 
       <footer className="site-footer">
@@ -338,12 +248,8 @@ export default function Experience({ page = "home", lesson, children }: { page?:
           <nav className="footer-nav" aria-label="Resources">
             <a href="/call">Other scenarios</a>
             <a href="/threats">All threats</a>
-            <a href="/cases">Cases</a>
             <a href="/evidence">Evidence</a>
             <a href="/protect">Protection</a>
-            <a href="/lab">Image lab</a>
-            <a href="/findings">Findings</a>
-            <a href="/legal">Legal</a>
             <a href="/references">References</a>
             <a href="/research-notes">Research notes</a>
             <a href="/project">About the project</a>

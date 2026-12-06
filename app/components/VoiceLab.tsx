@@ -117,7 +117,7 @@ export default function VoiceLab() {
       {busy && <p role="status">Generating audio. This can take a few minutes.</p>}
       {error && <p className="voice-error" role="alert">{error}</p>}
     </form>
-    {outputUrl && <section className="voice-output" aria-label="Generated voice"><h2>AI-generated voice</h2><p>Compare it with your original recording.</p><audio controls src={outputUrl} aria-label="AI-generated classroom voice" /></section>}
+    {outputUrl && <section className="voice-output" aria-label="Generated voice"><h2>AI-generated voice</h2><p>Compare how realistic this impersonation sounds against your original recording, and always confirm unexpected requests on a saved number.</p><audio controls src={outputUrl} aria-label="AI-generated voice" /></section>}
     <LessonNavigation previous={{ href: "/threats/voice-cloning", label: "How voice cloning works" }}
       next={{ href: "/threats/deepfakes", label: "Next: Deepfakes" }} />
   </div></section></div>;

@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import puppeteer from 'puppeteer-core';
-import { caseStudies } from '../app/research.ts';
 
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
 const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 let paidRequests = 0;
-page.on('request', request => { if (request.method() === 'POST' && request.url().includes('/api/demo')) paidRequests++; });
+page.on('request', request => { if (request.method() === 'POST' && (request.url().includes('/api/deepfake') || request.url().includes('/api/impersonation'))) paidRequests++; });
 const base = process.env.TEST_BASE_URL || 'http://localhost:3000';
-const routes = ['/', '/threats', '/threats/voice-cloning', '/voice', '/threats/deepfakes', '/threats/digital-impersonation', '/cases', '/evidence', '/protect', '/call', '/lab', '/findings', '/legal', '/references', '/project', '/research-notes', '/cases/lastpass'];
+const routes = ['/', '/threats', '/threats/voice-cloning', '/voice', '/threats/deepfakes', '/threats/digital-impersonation', '/evidence', '/protect', '/call', '/findings', '/legal', '/references', '/project', '/research-notes'];
 async function clickText(selector, text) {
   const handles = await page.$$(selector);
   for (const handle of handles) {
@@ -63,34 +62,15 @@ try {
   assert.equal(await page.$eval('.deepfake-demo video', el => el.srcObject), null);
   await Promise.all([page.waitForNavigation(), clickText('.lesson-navigation a', 'Next: Digital impersonation')]);
   assert.equal(new URL(page.url()).pathname, '/threats/digital-impersonation');
-  await clickText('.impersonation-actions button', 'Trust the account and share the file');
-  assert.match(await page.$eval('.impersonation-result', el => el.textContent), /You shared the file with an impersonator/);
-  await clickText('.impersonation-actions button', 'Call Maya using the work directory');
-  assert.match(await page.$eval('.impersonation-result', el => el.textContent), /That account isn't mine/);
-  await clickText('.impersonation-reset', 'Try another message');
-  assert.equal(await page.$('.impersonation-result'), null);
-  await clickText('.impersonation-actions button', 'Call Maya using the work directory');
-  assert.match(await page.$eval('.impersonation-result', el => el.textContent), /Yes, I sent that request/);
+  assert.equal(await page.$$eval('.sim-scenario-row button', btns => btns.length), 4);
+  assert(await page.$('.sim-hint-field input'));
+  await clickText('.sim-scenario-row button', 'IT Helpdesk');
+  assert.equal(await page.$eval('.sim-scenario-row button[aria-pressed="true"]', el => el.textContent.trim()), 'IT Helpdesk');
   await page.goto(base + '/research-notes', { waitUntil: 'networkidle0' });
-  for (let topic = 0; topic < 10; topic++) {
+  for (let topic = 0; topic < 8; topic++) {
     await page.select('.note-topic select', String(topic));
     assert(await page.$('.research-notes-page .reading-section, .research-notes-page .section'));
   }
-  await page.goto(base + '/cases', { waitUntil: 'networkidle0' });
-  assert.equal(await page.$$eval('.case-row', els => els.length), caseStudies.length);
-  await clickText('.case-filter', 'Financial fraud');
-  await page.waitForFunction(() => !document.querySelector('.case-gallery')?.getAttribute('aria-busy')?.includes('true'));
-  assert.equal(await page.$$eval('.case-row', els => els.length), caseStudies.filter(item => item.tags.includes('financial-fraud')).length);
-  await page.$eval('.case-row summary', el => el.click());
-  assert(await page.$eval('.case-row', el => el.open));
-  await page.goto(base + '/cases?topic=synthetic-identities', { waitUntil: 'networkidle0' });
-  assert.equal(await page.$$eval('.case-row', els => els.length), caseStudies.filter(item => item.tags.includes('synthetic-identities')).length);
-  await page.goto(base + '/cases', { waitUntil: 'networkidle0' });
-  await page.type('.case-search input', 'Missouri');
-  await page.waitForFunction(() => document.querySelector('.result-count')?.textContent === '1 records');
-  assert((await page.$eval('.case-row', el => el.textContent)).includes('hospital'));
-  await page.$eval('.case-row summary', el => el.click());
-  assert.equal(await page.$$eval('.case-sequence li', els => els.length), 3);
   await page.goto(base + '/call', { waitUntil: 'networkidle0' });
   const safeReplies = {
     'Family emergency': [2, 1, 0],
@@ -182,25 +162,7 @@ try {
   assert.equal(await page.$eval('.call-audio audio', audio => audio.getAttribute('src')), '/audio/family-caller-details.mp3');
   assert.equal(await page.$('.conversation-reply'), null);
   assert(await page.$eval('.turn-controls .button-primary', button => button.disabled));
-  await page.setRequestInterception(true);
-  const serveOfflineImageStatus = request => {
-    if (request.method() === 'GET' && new URL(request.url()).pathname === '/api/demo') {
-      return request.respond({ contentType: 'application/json', body: JSON.stringify({ available: false }) });
-    }
-    return request.continue();
-  };
-  page.on('request', serveOfflineImageStatus);
-  await page.goto(base + '/lab', { waitUntil: 'networkidle0' });
-  assert.match(await page.$eval('main [role="status"]', el => el.textContent), /Image generation is currently unavailable/);
-  assert.equal(await page.$('.demo-shell'), null);
-  for (let i = 0; i < 5; i++) {
-    await clickText('.verification-exercise button', i === 1 ? 'Yes' : 'No');
-    await page.waitForSelector('.exercise-feedback');
-    assert((await page.$eval('.exercise-feedback', el => el.textContent)).startsWith('Correct.'));
-    await clickText('.verification-exercise button', i === 4 ? 'Start again' : 'Next example');
-  }
-  await page.setRequestInterception(false);
-  page.off('request', serveOfflineImageStatus);
+  assert.equal(await page.$('a[href="/lab"], a[href="/cases"], a[href="/legal"], a[href="/findings"]'), null);
   await page.goto(base + '/threats', { waitUntil: 'networkidle0' });
   for (const technology of ['Cloned voice', 'Altered video', 'False identity']) {
     await clickText('.learning-choices button', technology);
@@ -245,7 +207,7 @@ try {
   await fs.mkdir('artifacts/qa', { recursive: true });
   for (const width of [1440, 1024, 768, 390]) {
     await page.setViewport({ width, height: 900 });
-    for (const route of ['/', '/threats/voice-cloning', '/voice', '/threats/deepfakes', '/threats/digital-impersonation', '/cases', '/evidence', '/call', '/lab', '/project', '/threats', '/protect', '/legal', '/findings', '/references', '/cases/lastpass']) {
+    for (const route of ['/', '/threats/voice-cloning', '/voice', '/threats/deepfakes', '/threats/digital-impersonation', '/evidence', '/call', '/project', '/threats', '/protect', '/references']) {
       await page.goto(base + route, { waitUntil: 'networkidle0' });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${route} overflows at ${width}`);
       const nav = await page.$eval('.site-nav', el => el.getBoundingClientRect().height);
@@ -256,8 +218,8 @@ try {
   await page.$eval('.decade-panel', el => el.scrollIntoView({ behavior: "instant", block: "start" }));
   await page.screenshot({ path: 'artifacts/qa/evidence-mobile.png' });
   await page.setViewport({ width: 1440, height: 900 });
-  await page.goto(base + '/cases', { waitUntil: 'networkidle0' });
-  await page.screenshot({ path: 'artifacts/qa/cases-desktop.png' });
+  await page.goto(base + '/protect', { waitUntil: 'networkidle0' });
+  await page.screenshot({ path: 'artifacts/qa/protect-desktop.png' });
   await page.goto(base + '/threats', { waitUntil: 'networkidle0' });
   await page.screenshot({ path: 'artifacts/qa/threats-desktop.png' });
   await page.goto(base + '/voice', { waitUntil: 'networkidle0' });

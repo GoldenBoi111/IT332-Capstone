@@ -1,63 +1,104 @@
-# AI impersonation and cybercrime
+# AI Impersonation & Cybercrime
 
-A student project about AI-assisted impersonation and cybercrime. Visitors can practice family, workplace-payment and hiring scenarios, compare U.S.-focused incident records, inspect a 2016–2025 reporting series, compare detection studies and review protection and legal responsibilities.
+An interactive IT-332 capstone web application exploring AI-assisted voice cloning, visual deepfakes, digital impersonation, and out-of-band verification defenses.
 
-The image demo is designed to create one fictional image from a fixed scenario. It does not accept face uploads or custom prompts. A generation attempt reserves part of the project’s $30 AI budget before it reaches the provider.
+![Full application flow walkthrough](docs/showcase/flow-walkthrough.gif)
 
-## Run locally
+[Watch full MP4 walkthrough](docs/showcase/flow-walkthrough.mp4)
+
+## Demo Results Showcase
+
+Real outputs captured directly from the running application:
+
+### Snowy Call AI Image Swap (`POST /api/deepfake`)
+
+| Uploaded Photo | Target Scene | AI-Generated Composite |
+| :---: | :---: | :---: |
+| ![Input photo](docs/showcase/demo-user-input.jpg) | ![Snowy roadside scene](public/images/family-video-call.webp) | ![AI-generated snowy composite](docs/showcase/demo-snow-output.webp) |
+
+### Real-Time Local GPU Webcam Swap (WebGPU SimSwap 256)
+
+| Original Webcam Frame | Swapped with Sample Portrait | Swapped with Snowy Caller |
+| :---: | :---: | :---: |
+| ![Original webcam frame](docs/showcase/demo-user-input.jpg) | ![Webcam swapped with sample portrait](docs/showcase/demo-webcam-portrait.png) | ![Webcam swapped with snowy caller](docs/showcase/demo-webcam-winter.png) |
+
+## Learning flow
+
+The top navigation guides visitors sequentially through five core stages, supported by research, scenario, and defense pages in the footer:
+
+1. **Scam scenario (`/`)** — Branching family-emergency phone scenario with audio dialogue and a simulated video-call branch showing how urgency and secrecy pressure bypass verification.
+
+   ![Scam scenario opening call](docs/showcase/01-scam-scenario.png)
+   ![Simulated snowy video call branch](docs/showcase/01b-video-branch.png)
+
+2. **Voice cloning (`/threats/voice-cloning`)** — Overview of how voice synthesis models copy vocal traits from short recordings and why familiar audio alone cannot confirm identity.
+
+   ![How voice cloning works](docs/showcase/02-voice-cloning.png)
+
+3. **Voice Lab (`/voice`)** — Interactive voice-cloning exercise powered locally by **Qwen3-TTS Base** (`audio.cpp`). Visitors record 3–20 seconds of audio (or upload a recording), confirm speaker permission, and compare their reference clip against realistic impersonation scripts (*New number check-in*, *Urgent Zelle request*, and *Flat tire on US-1*).
+
+   ![Voice Lab with generated impersonation clip](docs/showcase/03-voice-lab.png)
+
+4. **Deepfakes (`/threats/deepfakes`)** — Two live face-swap experiences:
+   - **Snowy photo composite (`POST /api/deepfake`)**: Places an uploaded portrait (or the sample portrait) into the opening snowy video-call scene via an AI image-editing model (`OpenAI Images` by default, or `Gemini Image`).
+   - **Live webcam face swap (`/api/deepfake-model/[name]`)**: Runs **SimSwap 256** + **ArcFace** locally in the browser on the user's GPU via `onnxruntime-web` (**WebGPU**, with WASM fallback) and `@mediapipe/tasks-vision` 5-point facial landmarks, allowing visitors to switch between preset faces or upload a custom face live.
+
+   ![Deepfakes photo composite and live WebGPU webcam swap](docs/showcase/04-deepfakes.png)
+
+5. **Digital impersonation (`/threats/digital-impersonation`)** — Interactive AI pretext simulator (`POST /api/impersonation`) powered by structured JSON output (`gpt-4.1-mini`). Visitors select a scenario (*Executive / Manager*, *IT Helpdesk*, *Remote Applicant*, or *New Phone Number*) with optional custom context, inspect generated red-flag clues, and test out-of-band verification against trusting the spoofed message.
+
+   ![Digital impersonation pretext simulator](docs/showcase/05-digital-impersonation.png)
+
+### Supporting pages
+
+- **Protection (`/protect`)**: Four interactive response checklists with step rationales and boundary scripts, an offline **personal verification plan builder** (private code phrase, backup contact, account hardening checklist, copy & print), and reporting links (**FBI IC3**, **FTC ReportFraud**, **IdentityTheft.gov**).
+
+  ![Protection checklists and personal verification plan builder](docs/showcase/06-protect.png)
+
+- **Evidence (`/evidence`)**: 2016–2025 FBI IC3 decade reporting chart, AI-linked complaint breakdown, CSV export, and human-versus-detector study comparisons.
+
+  ![Evidence reporting trend chart](docs/showcase/07-evidence.png)
+
+- **Other scenarios (`/call`)**, **All threats (`/threats`)**, **References (`/references`)**, **Research notes (`/research-notes`)**, **About the project (`/project`)**: Additional workplace/hiring scenarios, attack-stage explorer, searchable bibliography, and methodology.
+
+## Local setup
+
+### 1. Install and run
 
 ```bash
 npm install
-npm run dev
+npm run build
+npm run start
 ```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3000`. (For development, use `npm run dev`.)
 
-Research references, case analyses, studies and decade data live in `app/research.ts`; existing risk/category datasets live in `app/data.ts`. `/api/research` serves the interactive case/risk data. No user accounts are required. Sources were reviewed November 29, 2026.
+### 2. Environment variables (`.env.local`)
 
-Case accounts include the contact channel, target, three-step sequence, evidence of AI use, outcome and source limitations. `app/case-details.ts` holds the additional editorial fields; `app/research.ts` combines them with the original sourced records. The catalog reads `/api/cases?q=...&topic=...`; `/api/cases/[id]` returns one record and `/cases/[id]` provides its shareable page. Unknown topics and searches over 120 characters return 400; missing IDs return 404. These endpoints are read-only and use versioned repository data. No database or admin credentials are needed to run the catalog.
+Copy `.env.example` to `.env.local` and configure the capabilities you want enabled:
 
-The main lesson starts with the scam scenario at `/`, then covers voice cloning at `/threats/voice-cloning` and `/voice`, deepfakes at `/threats/deepfakes`, and digital impersonation at `/threats/digital-impersonation`. The deepfakes lesson includes a photo composite and a tracked camera overlay. Both run in the browser and download the face-tracking model on first use. The separate image lab generates new media when a provider and the budget ledger are configured.
+- **AI image & impersonation routes (`/api/deepfake`, `/api/impersonation`):**
+  - `OPENAI_API_KEY` — enables OpenAI `gpt-image-2.5-flare` (`/v1/images/edits` for snowy photo composites) and `gpt-4.1-mini` (structured impersonation pretext generation). Optional override: `OPENAI_IMAGE_MODEL`.
+  - `GEMINI_API_KEY` — alternative image provider for `/api/deepfake` when `OPENAI_API_KEY` is unset (defaults to `gemini-3.1-flash-image`, overridable with `GEMINI_IMAGE_MODEL`).
+  - Optional Supabase budget ledger: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `AI_DEMO_COST_CENTS` (enforces the $30 cap from `supabase/migrations/202611290001_ai_demo_budget.sql` when configured).
+- **Local Qwen3-TTS Voice Lab (`/api/voice`):**
+  - Run `powershell -ExecutionPolicy Bypass -File scripts/setup-qwen.ps1` (Windows CUDA) to download/configure the `qwen3_tts` Base GGUF model and set `VOICE_DEMO_ENABLED`, `QWEN_CPP_EXE`, `QWEN_BASE_MODEL`, and `QWEN_BACKEND` in `.env.local`.
+- **Real-time webcam face swap (`/api/deepfake-model/[name]`):**
+  - Streams `arcface_w600k_r50.onnx`, `crossface_simswap.onnx`, and `simswap_256.onnx` from `.local/deepfake-models/` alongside local `onnxruntime-web` JSEP/WASM runtime assets.
 
-The default learning views are implemented in `app/components/VisualLearning.tsx`: technology and attack-stage diagrams, case summaries, evidence/study selectors, protection checklists, a legal-issue selector and a searchable reference collection. Full explanations now live in the separate Research notes tab, organized with a topic selector (`ResearchReading.tsx`). These interactions rehearse choices; they are not measured effectiveness results or actual incident resolution.
+## Verification
 
-Run `node --experimental-strip-types scripts/verify-research.mjs` for data-integrity checks. With the local server running, `node --experimental-strip-types scripts/verify-site.mjs` checks routes, responsive widths and learning interactions in headless Chrome. It never sends a paid image request. `npm run build` checks the production build.
+With the server running on `http://localhost:3000`:
 
-The presentation run-of-show and Canvas submission checklist are in [the team presentation outline](research/presentation-outline.md). The public project page summarizes the research approach and links to the learning activities.
-
-## Enable the live image demo
-
-1. Create a Supabase project and run `supabase/migrations/202611290001_ai_demo_budget.sql` in its SQL editor.
-2. Copy `.env.example` to `.env.local` and fill in the OpenAI key, Supabase URL, and Supabase service role key. Keep `.env.local` private.
-3. Set `AI_DEMO_COST_CENTS` to a conservative per-request reservation based on the model’s current pricing.
-4. Restart the development server.
-
-The live button stays unavailable until the provider and usage ledger are both ready. If an attempt fails after its budget reservation, that reservation remains counted; the site never retries automatically.
-
-The image provider can be changed in `app/api/demo/route.ts`. Keep the fixed scenarios, output label, and server-side budget reservation when changing it.
-
-## Local Qwen voice cloning
-
-`/voice` is a separate Voice lab. It records from the microphone or accepts an audio file, converts it in the browser to mono PCM WAV, and sends that recording and its transcript to `/api/voice`. Qwen3-TTS **Base** generates the selected classroom script using the reference voice. Litter-ally's existing **CustomVoice/Aiden** model is a preset speaker model and cannot clone an uploaded recording.
-
-On this Windows laptop, reuse the audio.cpp v0.9.4 CUDA runtime from Litter-ally:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/setup-qwen.ps1
-# If the checkout is elsewhere:
-powershell -ExecutionPolicy Bypass -File scripts/setup-qwen.ps1 -LitterRepo C:/path/to/Litter-ally
+```bash
+node --experimental-strip-types scripts/verify-research.mjs
+node --experimental-strip-types scripts/verify-backend.mjs
+node --experimental-strip-types scripts/verify-site.mjs
 ```
 
-The script discovers a sibling or coordination checkout, downloads the 2.7 GB Qwen Base Q8 model from a pinned Hugging Face revision, verifies SHA-256, and sets the four Qwen variables in `.env.local`. It preserves other settings and does not change Litter-ally. Restart Next.js afterward. Models stay in ignored `.local/qwen`; neither weights nor local paths should be committed.
+Optional live Qwen GPU audio checks (requires `.local/qa/synthetic-reference.wav` and `VOICE_DEMO_ENABLED=true`):
 
-The runtime and CUDA DLLs must remain together. `QWEN_CPP_EXE` points to `audiocpp_cli.exe`; `QWEN_BASE_MODEL` points to the Base GGUF. `QWEN_BACKEND` defaults to CUDA. `VOICE_DEMO_ENABLED=true` enables the route. No cloud TTS key or paid call is involved. Generation loads the model per request, trading some startup time for independent request cleanup.
-
-The demo asks for speaker permission and accepts 3–20 seconds of mono, 16-bit PCM WAV, up to 3 MB at the server. Only three fixed scripts are accepted; each begins with an audible synthetic/classroom disclosure. No arbitrary text or reference URLs are sent to the runtime. The server checks same-origin requests, bounds the upload while reading it, limits the process to one GPU request at a time, times out after three minutes, and deletes temporary files in `finally`. It does not save a voice library or log recordings/transcripts. Consent is self-reported. Downloads remain on the user's device, and a server crash can leave OS temporary files behind.
-
-This configuration is for a local classroom demo. Leave voice generation disabled on public deployments until you add authentication, durable per-user limits and a worker queue. The concurrency guard is per Node process. A static host or ordinary serverless deployment cannot launch this Windows CUDA executable. The existing image budget is independent of local voice generation.
-
-Run `node --experimental-strip-types scripts/verify-backend.mjs` with the app running for catalog and voice-validation checks. It makes no model call. Add `--generate` only when `.local/qa/synthetic-reference.wav` contains a synthetic test voice and Qwen is configured; that opt-in check runs the real model and writes its output to `.local/qa/ai-generated-clone.wav`.
-
-`node scripts/verify-voice-ui.mjs` uses that same synthetic fixture to exercise browser decoding, consent, real local generation, and playback.
-
-Runtime documentation: [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS), [audio.cpp v0.9.4 Qwen cloning](https://github.com/0xShug0/audio.cpp/blob/v0.9.4/docs/models/qwen3_tts.md). Qwen3-TTS and audio.cpp use Apache-2.0 licenses; no third-party source or runtime binaries are copied into this repository.
+```bash
+node --experimental-strip-types scripts/verify-backend.mjs --generate
+node --experimental-strip-types scripts/verify-voice-ui.mjs
+```

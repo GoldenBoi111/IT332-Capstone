@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, FileText, Fingerprint, Lock, Mic, Phone, Search, ShieldCheck, User, Video } from "lucide-react";
+import { ArrowRight, FileText, Fingerprint, Lock, Mic, Phone, Search, ShieldCheck, User, Video } from "lucide-react";
+import ProtectionLab from "./ProtectionLab";
 import { aiReportBars, detectionBars } from "../data";
-import { bibliography, caseStudies, legalTopics, source, studies, technologies } from "../research";
+import { bibliography, legalTopics, source, studies, technologies } from "../research";
 import FullResearch, { type ReadingPage } from "./ResearchReading";
 import DecadeChart from "./DecadeChart";
 import { HumanDetectionChart, Ic3CategoryChart } from "./ResearchCharts";
-import VerificationExercise from "./VerificationExercise";
-import CaseCatalog from "./CaseCatalog";
 import LessonNavigation from "./LessonNavigation";
 import { ImpersonationDemo } from "./ThreatDemos";
 import DeepfakeDemos from "./DeepfakeDemos";
@@ -122,24 +121,7 @@ function EvidenceExplorer() {
   </>;
 }
 
-const protectionPaths = [
-  { title: "A family emergency", request: "“Send money now. Don’t tell anyone.”", steps: ["End the incoming call.", "Call the person on a saved number.", "If unreachable, check with another trusted contact."], precaution: "Agree on a private verification phrase before an emergency.", ref: "ftc-voice" },
-  { title: "A workplace transfer", request: "“The deal is confidential. Skip the usual approval.”", steps: ["Pause the transfer.", "Contact finance through the existing directory.", "Keep dual approval and payee checks in place."], precaution: "An attorney introduced by the caller is still part of that request.", ref: "sdny" },
-  { title: "A new hire", request: "“I need extra access to finish setup.”", steps: ["Keep initial access restricted.", "Review identity, address and endpoint inconsistencies.", "Escalate unusual behavior through security and HR."], precaution: "A successful video interview does not make device activity safe.", ref: "knowbe4" },
-  { title: "Money already sent", request: "The request was false. A payment has left the account.", steps: ["Contact your payment provider immediately.", "Ask about a recall, reversal or freeze.", "Preserve messages and transaction references."], precaution: "Recovery is not guaranteed. Report the incident and secure exposed accounts.", ref: "ftc-recovery" },
-];
 
-function ProtectionExplorer() {
-  const [situation, setSituation] = useState(0);
-  const [done, setDone] = useState<number[]>([]);
-  const path = protectionPaths[situation];
-  return <>
-    <Header title="Protect yourself" />
-    <ChoiceBar label="Choose your situation" options={protectionPaths.map(item => item.title)} active={situation} onChange={i => { setSituation(i); setDone([]); }} />
-    <div className="protection-workspace"><div className="request-fragment"><Phone aria-hidden="true" /><h2>{path.request}</h2><div className="broken-trust"><span>Incoming request</span><span aria-hidden="true">↛</span><span>Automatic approval</span></div><p>{path.precaution}</p><Ref id={path.ref} /></div><div className="protection-checklist"><h2>Steps to take</h2><p>Check off each step as you practice.</p>{path.steps.map((step, i) => <button className="plan-step" key={`${situation}-${i}`} type="button" aria-pressed={done.includes(i)} onClick={() => setDone(done.includes(i) ? done.filter(value => value !== i) : [...done, i])}><span className="plan-check">{done.includes(i) && <Check aria-hidden="true" />}</span><span>{step}</span></button>)}<p className="plan-progress" aria-live="polite">{done.length === path.steps.length ? "Practice complete. Use a saved contact or your usual approval process." : `${done.length} of ${path.steps.length} steps checked`}</p><p className="diagram-note">Your checkmarks stay on this page until you leave. They don't report or resolve a real incident.</p></div></div>
-    <div className="reporting-links"><h2>Need to report or recover?</h2><a href="https://www.ic3.gov/" target="_blank" rel="noreferrer">Internet crime <strong>FBI IC3 ↗</strong></a><a href="https://reportfraud.ftc.gov/" target="_blank" rel="noreferrer">Consumer fraud <strong>FTC ReportFraud ↗</strong></a><a href="https://www.identitytheft.gov/" target="_blank" rel="noreferrer">Identity recovery <strong>IdentityTheft.gov ↗</strong></a></div>
-  </>;
-}
 
 function LegalExplorer() {
   const [active, setActive] = useState(0);
@@ -158,7 +140,7 @@ function FindingsExplorer() {
   const findings = [
     { title: "Check who approved the payment.", before: "“That sounds like my manager.”", after: "“I’ll call finance before sending anything.”", detail: "A copied voice or face can persuade an employee to send money. A callback and the usual payment checks give the employee a way to confirm the request.", ref: "sdny", link: "/call", action: "Try the workplace scenario" },
     { title: "Check what the crime total includes.", before: "“These losses went up because of AI.”", after: "“Does the report say which scams used AI?”", detail: "The ten-year IC3 chart includes all reported Internet crime. Its separate AI category includes more than confirmed deepfake incidents.", ref: "ic3-2025", link: "/evidence", action: "Inspect the source data" },
-    { title: "Check the detector’s test results.", before: "“The model says it is genuine.”", after: "“Was this detector tested on videos like this one?”", detail: "A detector may do well on its test dataset and miss fakes shared online. Even a good score cannot confirm who approved a transfer.", ref: "eval", link: "/lab", action: "Practice judging the evidence" },
+    { title: "Check the detector’s test results.", before: "“The model says it is genuine.”", after: "“Was this detector tested on videos like this one?”", detail: "A detector may do well on its test dataset and miss fakes shared online. Even a good score cannot confirm who approved a transfer.", ref: "eval", link: "/protect", action: "Practice protection steps" },
   ];
   const item = findings[active];
   return <>
@@ -191,7 +173,7 @@ function ProjectOverview() {
       <div className="demo-route">
         <a href="/call">Practice a scenario</a>
         <ArrowRight aria-hidden="true" />
-        <a href="/lab">Try the verification exercise</a>
+        <a href="/protect">Practice protection steps</a>
         <ArrowRight aria-hidden="true" />
         <a href="/evidence">Inspect the data</a>
       </div>
@@ -202,11 +184,9 @@ function ProjectOverview() {
 const noteTopics: { page: ReadingPage; label: string }[] = [
   { page: "home", label: "Overview" },
   { page: "threats", label: "Threats" },
-  { page: "cases", label: "Cases" },
   { page: "evidence", label: "Evidence" },
   { page: "protect", label: "Protection" },
   { page: "call", label: "Scenarios" },
-  { page: "lab", label: "Image lab" },
   { page: "legal", label: "Legal" },
   { page: "findings", label: "Findings" },
   { page: "project", label: "Project" },
@@ -227,14 +207,12 @@ export default function VisualLearning({ page }: { page: ReadingPage }) {
   if (page === "call") return <section className="learning-section"><div className="container"><div className="debrief-strip"><Phone aria-hidden="true" /><span>Familiar voice or face</span><span>≠</span><ShieldCheck aria-hidden="true" /><span>Verified request</span></div></div></section>;
   return <section className="learning-section" id={page}><div className="container">
     {page === "threats" && <ThreatExplorer />}
-    {page === "cases" && <CaseCatalog />}
     {page === "evidence" && <EvidenceExplorer />}
-    {page === "protect" && <ProtectionExplorer />}
+    {page === "protect" && <ProtectionLab />}
     {page === "legal" && <LegalExplorer />}
     {page === "findings" && <FindingsExplorer />}
     {page === "references" && <ReferenceExplorer />}
     {page === "project" && <ProjectOverview />}
-    {page === "lab" && <><h2 className="verification-heading">Which checks verify the request?</h2><VerificationExercise /></>}
 
   </div></section>;
 }

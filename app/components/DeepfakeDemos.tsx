@@ -1,95 +1,215 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  createFaceTracker, fictionalFace, limitPhotoSize, loadFaceImage, makeFaceMask, paintFace, snowyScene, toFace,
-} from "../lib/face-composite";
+import { preparePhotoUpload } from "../lib/image-upload";
+import { createRealtimeFaceSwap, type RealtimeFaceSwapEngine } from "../lib/realtime-faceswap";
 
-function SnowPhotoDemo() {
-  const preview = useRef<HTMLCanvasElement>(null);
+type DeepfakeAvailability = {
+  available: boolean;
+  localRealtimeAvailable?: boolean;
+  provider?: string | null;
+  model?: string;
+  ledgerActive?: boolean;
+  reason?: string;
+};
+
+const facePresets = [
+  { id: "portrait", label: "Sample portrait", src: "/images/identity-portrait.jpg" },
+  { id: "winter", label: "Snowy caller", src: "/images/family-video-replacement.webp" },
+] as const;
+
+async function requestDeepfake(form: FormData, signal: AbortSignal) {
+  const response = await fetch("/api/deepfake", {
+    method: "POST",
+    body: form,
+    signal,
+  });
+  const payload = (await response.json()) as {
+    imageDataUrl?: string;
+    provider?: string;
+    model?: string;
+    error?: string;
+  };
+  if (!response.ok || !payload.imageDataUrl) {
+    throw new Error(payload.error || "The image model could not generate the deepfake.");
+  }
+  return payload as { imageDataUrl: string; provider?: string; model?: string };
+}
+
+function SnowPhotoDemo({ available }: { available: boolean }) {
   const [state, setState] = useState<"idle" | "loading" | "ready">("idle");
+  const [resultUrl, setResultUrl] = useState("");
   const [error, setError] = useState("");
+  const abortRef = useRef<AbortController | null>(null);
 
-  async function compose(file?: File) {
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  async function runSwap({ file, useSample }: { file?: File; useSample?: boolean }) {
+    if (state === "loading") return;
     setError("");
+    if (!available) {
+      setError("Photo generation is currently unavailable.");
+      return;
+    }
     if (file && (!file.type.startsWith("image/") || file.size > 10 * 1024 * 1024)) {
-      setState("idle");
       setError("Choose an image under 10 MB.");
       return;
     }
 
     setState("loading");
-    const url = file ? URL.createObjectURL(file) : fictionalFace;
-    let tracker: Awaited<ReturnType<typeof createFaceTracker>> | undefined;
-    try {
-      const [scene, portrait] = await Promise.all([loadFaceImage(snowyScene), loadFaceImage(url)]);
-      tracker = await createFaceTracker();
-      const photo = limitPhotoSize(portrait);
-      const sourcePoints = tracker.detect(photo).faceLandmarks[0];
-      if (!sourcePoints) throw new Error("No face found. Try a clear photo with one person facing the camera.");
-      const targetPoints = tracker.detect(scene).faceLandmarks[0];
-      const canvas = preview.current;
-      if (!canvas) return;
-      const context = canvas.getContext("2d");
-      if (!targetPoints || !context) throw new Error("The snowy scene could not be prepared.");
+    setResultUrl("");
+    const controller = new AbortController();
+    abortRef.current = controller;
 
-      const source = makeFaceMask(photo, toFace(sourcePoints, photo.width, photo.height));
-      canvas.width = scene.naturalWidth;
-      canvas.height = scene.naturalHeight;
-      paintFace(context, scene, source, toFace(targetPoints, canvas.width, canvas.height), "brightness(.88) saturate(.82)");
+    try {
+      const form = new FormData();
+      form.set("mode", "snow-scene");
+      if (useSample) {
+        form.set("useSample", "true");
+      } else if (file) {
+        const prepared = await preparePhotoUpload(file, "face-photo.jpg");
+        form.set("photo", prepared);
+      } else {
+        throw new Error("Choose a photo or try the sample portrait.");
+      }
+
+      const result = await requestDeepfake(form, controller.signal);
+      setResultUrl(result.imageDataUrl);
       setState("ready");
     } catch (cause) {
-      setError(cause instanceof Error && cause.message.startsWith("No face found") ? cause.message : "Could not apply the face. Try a different photo or check your connection.");
       setState("idle");
+      if (controller.signal.aborted) {
+        setError("Generation cancelled.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Could not generate the deepfake image.");
+      }
     } finally {
-      tracker?.close();
-      if (file) URL.revokeObjectURL(url);
+      abortRef.current = null;
     }
   }
 
   return (
     <article className="deepfake-demo">
       <h3>Put yourself in the snowy call</h3>
-      <p>Choose a clear photo of your face. The demo places it into the fictional scene from the opening call.</p>
       <div className="deepfake-actions">
-        <label className="button button-primary deepfake-upload">
+        <label className="button button-primary deepfake-upload" aria-disabled={state === "loading" || !available}>
           Upload photo
-          <input type="file" accept="image/*" disabled={state === "loading"} onChange={event => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file) void compose(file);
-          }} />
+          <input
+            type="file"
+            accept="image/*"
+            disabled={state === "loading" || !available}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void runSwap({ file });
+            }}
+          />
         </label>
-        <button type="button" className="button" disabled={state === "loading"} onClick={() => void compose()}>Try a sample photo</button>
-        {state === "ready" && <button type="button" className="button button-quiet" onClick={() => {
-          const canvas = preview.current;
-          if (canvas) canvas.width = 0;
-          setState("idle");
-        }}>Clear photo</button>}
+        <button
+          type="button"
+          className="button"
+          disabled={state === "loading" || !available}
+          onClick={() => void runSwap({ useSample: true })}
+        >
+          Try a sample photo
+        </button>
+        {state === "loading" && (
+          <button type="button" className="button button-quiet" onClick={() => abortRef.current?.abort()}>
+            Cancel
+          </button>
+        )}
+        {state === "ready" && (
+          <button
+            type="button"
+            className="button button-quiet"
+            onClick={() => {
+              setResultUrl("");
+              setState("idle");
+            }}
+          >
+            Clear photo
+          </button>
+        )}
       </div>
-      {state === "loading" && <p role="status">Preparing your photo…</p>}
+      {state === "loading" && <p role="status">Generating composite…</p>}
       {error && <p role="alert">{error}</p>}
-      <canvas className="deepfake-preview" ref={preview} hidden={state !== "ready"} role="img" aria-label="Your face composited into the snowy call scene" />
-      {state === "ready" && <p role="status">Composite ready. The winter setting stayed the same while the face changed.</p>}
+      {state === "ready" && resultUrl && (
+        <figure style={{ margin: 0 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="deepfake-preview"
+            src={resultUrl}
+            alt="AI-generated composite placing the selected face into the snowy roadside scene"
+          />
+          <figcaption className="demo-output-caption">
+            <span className="demo-badge">AI-generated</span>
+          </figcaption>
+        </figure>
+      )}
     </article>
   );
 }
 
-function LiveFaceDemo() {
+function LiveFaceDemo({ localRealtimeAvailable }: { localRealtimeAvailable: boolean }) {
   const camera = useRef<HTMLVideoElement>(null);
   const preview = useRef<HTMLCanvasElement>(null);
   const closeSession = useRef<(() => void) | null>(null);
+  const engineRef = useRef<RealtimeFaceSwapEngine | null>(null);
+  const customUrlRef = useRef<string>("");
+
+  const [sourceFace, setSourceFace] = useState<string>(facePresets[0].src);
+  const [activePreset, setActivePreset] = useState<string>(facePresets[0].id);
   const [state, setState] = useState<"idle" | "starting" | "live">("idle");
+  const [loadMessage, setLoadMessage] = useState("");
   const [tracking, setTracking] = useState(false);
+  const [fps, setFps] = useState<number>(0);
   const [error, setError] = useState("");
 
-  useEffect(() => () => closeSession.current?.(), []);
+  useEffect(() => () => {
+    closeSession.current?.();
+    if (customUrlRef.current) URL.revokeObjectURL(customUrlRef.current);
+  }, []);
 
   function stop() {
     closeSession.current?.();
     closeSession.current = null;
     setState("idle");
     setTracking(false);
+    setFps(0);
+    setLoadMessage("");
+  }
+
+  async function selectPreset(id: string, src: string) {
+    setError("");
+    setActivePreset(id);
+    setSourceFace(src);
+    if (engineRef.current) {
+      try {
+        await engineRef.current.setSourceImage(src);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Could not load that replacement face.");
+      }
+    }
+  }
+
+  async function handleCustomFace(file: File) {
+    if (!file.type.startsWith("image/") || file.size > 10 * 1024 * 1024) {
+      setError("Choose an image under 10 MB.");
+      return;
+    }
+    setError("");
+    const nextUrl = URL.createObjectURL(file);
+    if (customUrlRef.current) URL.revokeObjectURL(customUrlRef.current);
+    customUrlRef.current = nextUrl;
+    setActivePreset("custom");
+    setSourceFace(nextUrl);
+    if (engineRef.current) {
+      try {
+        await engineRef.current.setSourceImage(nextUrl);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "No face found in that photo. Try a clearer front-facing portrait.");
+      }
+    }
   }
 
   async function start() {
@@ -104,112 +224,228 @@ function LiveFaceDemo() {
 
     setError("");
     setState("starting");
+    setLoadMessage("Requesting camera access…");
     let stopped = false;
     let stream: MediaStream | undefined;
-    let tracker: Awaited<ReturnType<typeof createFaceTracker>> | undefined;
     let frame = 0;
+
     closeSession.current = () => {
       stopped = true;
       cancelAnimationFrame(frame);
-      stream?.getTracks().forEach(track => track.stop());
+      stream?.getTracks().forEach((track) => track.stop());
       video.srcObject = null;
       context.clearRect(0, 0, canvas.width, canvas.height);
-      tracker?.close();
+      const engine = engineRef.current;
+      engineRef.current = null;
+      void engine?.close();
     };
 
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
-        audio: false,
-      });
+      const [mediaStream, engine] = await Promise.all([
+        navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false,
+        }),
+        createRealtimeFaceSwap(sourceFace, (msg) => {
+          if (!stopped) setLoadMessage(msg);
+        }),
+      ]);
+
+      stream = mediaStream;
       if (stopped) {
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach((track) => track.stop());
+        void engine.close();
         return;
       }
 
-      const portrait = limitPhotoSize(await loadFaceImage(fictionalFace));
-      if (stopped) return;
-      const detector = await createFaceTracker();
-      if (stopped) {
-        detector.close();
-        return;
-      }
-      tracker = detector;
-      const markers = detector.detect(portrait).faceLandmarks[0];
-      if (!markers) throw new Error("The replacement face could not be prepared.");
-      const mask = makeFaceMask(portrait, toFace(markers, portrait.width, portrait.height));
-      await detector.setOptions({ runningMode: "VIDEO" });
-      if (stopped) return;
-
+      engineRef.current = engine;
       video.srcObject = stream;
       await video.play();
       if (stopped) return;
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
+
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      setLoadMessage("");
       setState("live");
 
-      let lastFrameTime = -1;
-      let lastDetection = -Infinity;
-      let wasTracking = false;
-      function render(now: number) {
-        if (stopped || !video || !context || !canvas) return;
-        if (video.readyState >= 2 && video.currentTime !== lastFrameTime && now - lastDetection >= 66) {
-          lastFrameTime = video.currentTime;
-          lastDetection = now;
-          try {
-            const points = detector.detectForVideo(video, now).faceLandmarks[0];
-            paintFace(context, video, mask, points ? toFace(points, canvas.width, canvas.height) : null);
-            if (Boolean(points) !== wasTracking) {
-              wasTracking = Boolean(points);
-              setTracking(wasTracking);
-            }
-          } catch {
-            stop();
-            setError("Face tracking stopped. Start the camera again to retry.");
-            return;
-          }
+      let inFlight = false;
+      let lastVideoTime = -1;
+      let wasTracked = false;
+      let frameCount = 0;
+      let windowStart = performance.now();
+
+      function tick(now: number) {
+        if (stopped || !video || !canvas) return;
+        if (!inFlight && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+          lastVideoTime = video.currentTime;
+          inFlight = true;
+          void engine
+            .swapVideoFrame(video, canvas, now)
+            .then(({ tracked }) => {
+              if (stopped) return;
+              if (tracked !== wasTracked) {
+                wasTracked = tracked;
+                setTracking(tracked);
+              }
+              frameCount++;
+              const elapsed = performance.now() - windowStart;
+              if (elapsed >= 750) {
+                setFps(Math.round((frameCount * 1000) / elapsed));
+                frameCount = 0;
+                windowStart = performance.now();
+              }
+            })
+            .catch(() => {
+              if (stopped) return;
+              stop();
+              setError("Live face-swap stopped. Start the camera again to retry.");
+            })
+            .finally(() => {
+              inFlight = false;
+            });
         }
-        frame = requestAnimationFrame(render);
+        frame = requestAnimationFrame(tick);
       }
 
-      stream.getVideoTracks()[0]?.addEventListener("ended", () => {
-        if (stopped) return;
-        stop();
-        setError("Camera access ended. Start the camera again to retry.");
-      }, { once: true });
-      frame = requestAnimationFrame(render);
+      stream.getVideoTracks()[0]?.addEventListener(
+        "ended",
+        () => {
+          if (stopped) return;
+          stop();
+          setError("Camera access ended. Start the camera again to retry.");
+        },
+        { once: true },
+      );
+      frame = requestAnimationFrame(tick);
     } catch (cause) {
       if (stopped) return;
       stop();
-      setError(cause instanceof DOMException && cause.name === "NotAllowedError"
-        ? "Camera permission was denied. Allow access and try again."
-        : "Could not start the camera demo. Check your camera and connection, then try again.");
+      setError(
+        cause instanceof DOMException && cause.name === "NotAllowedError"
+          ? "Camera permission was denied. Allow access and try again."
+          : cause instanceof Error
+            ? cause.message
+            : "Could not start the real-time camera face-swap.",
+      );
     }
   }
 
   return (
     <article className="deepfake-demo">
-      <h3>Put a different face on yours</h3>
-      <p>Turn on your camera and slowly move your head. A fictional face follows your face in the preview.</p>
-      {state === "idle"
-        ? <button type="button" className="button button-primary" onClick={() => void start()}>Start camera</button>
-        : <button type="button" className="button" onClick={stop}>Stop camera</button>}
+      <h3>Live webcam face swap</h3>
+      <p>Choose a face, turn on your camera, and watch it swap onto your live video.</p>
+      <div className="deepfake-actions" role="group" aria-label="Choose a replacement face">
+        {facePresets.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            className="button"
+            aria-pressed={activePreset === preset.id}
+            disabled={state === "starting"}
+            onClick={() => void selectPreset(preset.id, preset.src)}
+          >
+            {preset.label}
+          </button>
+        ))}
+        <label className="button deepfake-upload" aria-disabled={state === "starting"}>
+          Upload face
+          <input
+            type="file"
+            accept="image/*"
+            disabled={state === "starting"}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void handleCustomFace(file);
+            }}
+          />
+        </label>
+      </div>
+      <div className="deepfake-actions">
+        {state === "idle" ? (
+          <button
+            type="button"
+            className="button button-primary"
+            disabled={!localRealtimeAvailable}
+            onClick={() => void start()}
+          >
+            Start camera
+          </button>
+        ) : (
+          <button type="button" className="button" onClick={stop}>
+            Stop camera
+          </button>
+        )}
+      </div>
+      {!localRealtimeAvailable && (
+        <p className="research-note" role="status">
+          Live camera face-swap is currently unavailable.
+        </p>
+      )}
       <video ref={camera} muted playsInline hidden />
-      <canvas className="deepfake-preview camera-preview" ref={preview} hidden={state !== "live"} role="img" aria-label="Live camera preview with a fictional face overlay" />
-      {state !== "idle" && <p role="status">{state === "starting" ? "Preparing face tracking…" : tracking ? "Face overlay active" : "Look toward the camera so the face can be tracked."}</p>}
+      <canvas
+        className="deepfake-preview camera-preview"
+        ref={preview}
+        hidden={state !== "live"}
+        role="img"
+        aria-label="Live camera preview with AI face swap"
+      />
+      {state === "live" && (
+        <div className="demo-output-caption">
+          <span className="demo-badge">AI-generated</span>
+          {fps > 0 && <span>{fps} fps</span>}
+        </div>
+      )}
+      {state !== "idle" && (
+        <p role="status">
+          {state === "starting"
+            ? loadMessage || "Preparing camera face-swap…"
+            : tracking
+              ? "Live face-swap active."
+              : "Look toward the camera so your face can be tracked."}
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
     </article>
   );
 }
 
 export default function DeepfakeDemos() {
+  const [availability, setAvailability] = useState<DeepfakeAvailability | null>(null);
+
+  function checkAvailability() {
+    fetch("/api/deepfake", { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) throw new Error();
+        return response.json() as Promise<DeepfakeAvailability>;
+      })
+      .then(setAvailability)
+      .catch(() => {
+        setAvailability({
+          available: false,
+          localRealtimeAvailable: false,
+          reason: "Photo swap is currently unavailable.",
+        });
+      });
+  }
+
+  useEffect(checkAvailability, []);
+
+  const isCloudAvailable = availability?.available === true;
+  const isLocalRealtimeAvailable = availability?.localRealtimeAvailable !== false;
+
   return (
     <section className="deepfake-demos" aria-labelledby="deepfake-demos-heading">
-      <h2 id="deepfake-demos-heading">Try two face edits</h2>
-      <p>Use your own photo or one you have permission to use. Photos and camera frames stay in your browser.</p>
+      <h2 id="deepfake-demos-heading">Try two face swaps</h2>
+      {availability !== null && !isCloudAvailable && (
+        <p className="research-note" role="status">
+          Photo swap is currently unavailable.{" "}
+          <button type="button" className="text-link" onClick={checkAvailability}>Check again</button>
+        </p>
+      )}
       <div className="deepfake-demo-grid">
-        <SnowPhotoDemo />
-        <LiveFaceDemo />
+        <SnowPhotoDemo available={isCloudAvailable} />
+        <LiveFaceDemo localRealtimeAvailable={isLocalRealtimeAvailable} />
       </div>
     </section>
   );
