@@ -1,37 +1,6 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
-
-export function FaceAlterationDemo() {
-  const [amount, setAmount] = useState(0);
-  return (
-    <section className="threat-demo face-demo" aria-labelledby="face-demo-heading">
-      <figure className="face-demo-preview">
-        <div className="face-demo-images">
-          <Image src="/images/family-video-call.webp" width={736} height={920} unoptimized
-            alt="Fictional caller in a winter coat, standing in snow lit by police lights." />
-          <Image className="face-demo-layer" src="/images/family-video-replacement.webp"
-            width={736} height={920} unoptimized alt="" style={{ opacity: amount / 100 }} />
-        </div>
-        <figcaption>AI-generated source images</figcaption>
-      </figure>
-      <div>
-        <h2 id="face-demo-heading">Change the face in the call</h2>
-        <p>Move the slider to blend a second face into the same call. Watch what changes while the coat, snow and emergency lights stay in place.</p>
-        <label className="face-demo-control">
-          <span>Face replacement</span>
-          <input type="range" min={0} max={100} value={amount}
-            aria-valuetext={amount === 0 ? "Original face" : amount === 100 ? "Replacement face" : `${amount}% replacement`}
-            onChange={event => setAmount(Number(event.target.value))} />
-          <span className="face-demo-scale" aria-hidden="true"><span>Original</span><span>Replacement</span></span>
-        </label>
-        <p className="research-note">The blend runs in your browser using two prepared images.</p>
-        <a className="text-link" href="/lab#demo">Open the AI image generator</a>
-      </div>
-    </section>
-  );
-}
 
 const messages = [
   { handle: "@maya-team", verified: false, reply: "That account isn't mine. I didn't ask for the file." },

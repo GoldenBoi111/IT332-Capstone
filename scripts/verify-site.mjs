@@ -57,13 +57,10 @@ try {
     assert.equal(await page.$eval('h1', el => el.textContent), heading);
     assert.equal(await page.$eval('.page-navigation [aria-current="step"]', el => el.getAttribute('href')), path);
   }
-  await page.waitForFunction(() => document.querySelector('.face-demo-layer')?.naturalWidth > 0);
-  await page.focus('.face-demo-control input');
-  await page.keyboard.press('End');
-  assert.equal(await page.$eval('.face-demo-layer', el => el.style.opacity), '1');
-  assert.equal(await page.$eval('.face-demo-control input', el => el.getAttribute('aria-valuetext')), 'Replacement face');
-  await page.keyboard.press('Home');
-  assert.equal(await page.$eval('.face-demo-layer', el => el.style.opacity), '0');
+  assert.equal(await page.$$eval('.deepfake-demo', demos => demos.length), 2);
+  assert(await page.$('.deepfake-demo input[type=file]'));
+  assert.equal(await page.$eval('.deepfake-demo .camera-preview', el => el.hidden), true);
+  assert.equal(await page.$eval('.deepfake-demo video', el => el.srcObject), null);
   await Promise.all([page.waitForNavigation(), clickText('.lesson-navigation a', 'Next: Digital impersonation')]);
   assert.equal(new URL(page.url()).pathname, '/threats/digital-impersonation');
   await clickText('.impersonation-actions button', 'Trust the account and share the file');

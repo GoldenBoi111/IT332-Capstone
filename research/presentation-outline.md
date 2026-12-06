@@ -30,7 +30,7 @@ Target: about 14 minutes including a 2.5-minute live demonstration. Speaking ass
 
 1. Open `/` and have the audience choose a reply to the family-emergency call. Explain the outcome and continue to **How voice cloning works**.
 2. In Voice Lab, use a short approved sample and play the newly generated speech alongside its reference.
-3. Continue to Deepfakes. Move the face-replacement slider to show how a different face can appear in the same setting. The slider blends two prepared images in the browser.
+3. Continue to Deepfakes. Use the sample photo to put a different face into the snowy call, then use the camera overlay to show how a fictional face can track the presenter’s movement. Both run in the browser.
 4. Continue to Digital impersonation. Compare trusting the displayed account with calling the coworker through the work directory.
 5. If the image provider is connected, generate a new fictional image in Image Lab and point out its synthetic label.
 

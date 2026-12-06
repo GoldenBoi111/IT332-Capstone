@@ -10,7 +10,8 @@ import { HumanDetectionChart, Ic3CategoryChart } from "./ResearchCharts";
 import VerificationExercise from "./VerificationExercise";
 import CaseCatalog from "./CaseCatalog";
 import LessonNavigation from "./LessonNavigation";
-import { FaceAlterationDemo, ImpersonationDemo } from "./ThreatDemos";
+import { ImpersonationDemo } from "./ThreatDemos";
+import DeepfakeDemos from "./DeepfakeDemos";
 
 function Ref({ id, label }: { id: string; label?: string }) {
   const item = source(id);
@@ -84,7 +85,7 @@ export function ThreatLesson({ topic }: { topic: ThreatLessonTopic }) {
     <Header title={lesson.title} />
     <p className="reading-lead">{lesson.intro}</p>
     <TechnologyExplainer technology={lesson.technology} />
-    {topic === "deepfakes" && <FaceAlterationDemo />}
+    {topic === "deepfakes" && <DeepfakeDemos />}
     {topic === "digital-impersonation" && <ImpersonationDemo />}
     <LessonNavigation previous={lesson.previous} next={lesson.next} />
   </div></section>;
