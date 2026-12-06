@@ -8,6 +8,10 @@ export const additionalScenarios = [
         context: "A video caller appears to be your manager. They introduce someone claiming to be outside counsel. Both say the transaction is approved.",
         prompt: "What do you say before approving the transfer?",
         choices: ["If both of you approve, I'll send it.", "I'll confirm this with finance through our work directory.", "Your video looks real to me. I'll go ahead."],
+        consequences: {
+          0: "You approved the transfer based on the two callers' claims. The money went to an account controlled by the scammers.",
+          2: "You trusted the video and released the transfer. Your actual manager had never approved it.",
+        },
         feedback: [
           "Two identities supplied by the same requester may be part of the same scheme.",
           "The work directory gives you a finance contact the caller didn't choose.",
@@ -21,6 +25,10 @@ export const additionalScenarios = [
         context: "The caller says the acquisition is confidential and pressures you to skip the usual process.",
         prompt: "What do you say when they push back?",
         choices: ["I still need our usual payment approvals.", "I'll send a small test payment first.", "Email me your confirmation and I'll send it."],
+        consequences: {
+          1: "The test payment reached the scammer. A successful transfer only confirmed that the account could receive your money.",
+          2: "You released the payment after getting an email from the same impersonator. Finance had never approved the deal.",
+        },
         feedback: [
           "A confidential deal still needs the normal payment approvals.",
           "A scammer can receive a small payment too. Check the account and approval before sending anything.",
@@ -52,6 +60,10 @@ export const additionalScenarios = [
         context: "A new hire passed video interviews and supplied a plausible profile photo. Their work laptop begins showing unusual activity.",
         prompt: "What do you say to the new hire?",
         choices: ["HR cleared you, so go ahead.", "Hold off while security checks the laptop activity.", "Your profile photo looks right, so I'll approve it."],
+        consequences: {
+          0: "You approved remote access while the laptop alert was unresolved. The impersonator gained a way into the device.",
+          2: "You approved remote access based on the photo. The impersonator used it to take control of the work laptop.",
+        },
         feedback: [
           "HR may have checked the application, but security still needs to investigate suspicious device activity.",
           "Follow the incident process. A successful interview does not explain suspicious activity on the laptop.",
@@ -65,6 +77,10 @@ export const additionalScenarios = [
         context: "The new hire asks for more access while security is reviewing the alert.",
         prompt: "What do you tell them about access?",
         choices: ["I'll grant access so you can get started.", "Send me another selfie and I'll unlock it.", "Your access will stay restricted while security reviews the alert."],
+        consequences: {
+          0: "You granted production access while the alert was unresolved. The impersonator could now reach internal systems.",
+          1: "The impersonator sent a convincing selfie and you unlocked production access. The selfie did not establish who controlled the account.",
+        },
         feedback: [
           "Giving the account more access could let an intruder reach more systems.",
           "A selfie would not explain the unusual activity on the laptop.",

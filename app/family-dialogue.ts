@@ -9,12 +9,7 @@ export const familyDialogue = [
     },
   ],
   [
-    {
-      speaker: "Caller",
-      scene: "Please don't tell anyone. I don't have much time.",
-      context: "When you offer to help, the caller asks you to keep the request secret.",
-      clip: "followup",
-    },
+    null,
     {
       speaker: "Caller",
       scene: "I can't explain right now. Please, just listen to me.",
@@ -29,12 +24,7 @@ export const familyDialogue = [
     },
   ],
   [
-    {
-      speaker: "Your relative",
-      scene: "I'm okay. I never asked you to send anything.",
-      context: "Before sending money, you call the number you already had saved.",
-      clip: "relative-payment",
-    },
+    null,
     {
       speaker: "Your relative",
       scene: "They just called to check on me. I'm okay.",
@@ -67,17 +57,31 @@ export const familyDialogue = [
   ],
 ] as const;
 
+export const familyFailureDialogue = [
+  {
+    speaker: "Caller",
+    scene: "Please don't tell anyone. I don't have much time.",
+    clip: "followup",
+  },
+  {
+    speaker: "Your relative, when you call back",
+    scene: "I'm okay. I never asked you to send anything.",
+    clip: "relative-payment",
+  },
+] as const;
+
 export const familyVideoTurn = {
   prompt: "What do you say after seeing the video?",
   choices: [
     "I'll call your saved number. If this doesn't check out, I'll save the details and report it.",
     "I'm going to ring you back on this same number.",
-    "I can see you now. I'll delete the earlier messages.",
+    "I can see you now. I'll send the money.",
   ],
+  consequences: { 2: "You trusted the video and sent the money. The person on screen was impersonating your relative." },
   feedback: [
     "A saved number gives you an independent way to check the story. Keep the messages if your relative confirms the call was fake.",
     "Calling the same number puts you back in touch with the person who made the request. Call your relative on a number you already know.",
-    "A convincing video can be fabricated. Keep the earlier messages and confirm the request through a trusted contact.",
+    "A convincing video can be fabricated. Confirm the request through a trusted contact before sending money.",
   ],
   takeaway: "Verify the request through a trusted contact and save the details.",
 } as const;

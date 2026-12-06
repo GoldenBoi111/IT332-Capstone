@@ -8,15 +8,23 @@ import VisualLearning from "./components/VisualLearning";
 import AsciiFace from "./components/AsciiFace";
 import CallAudio from "./components/CallAudio";
 import { additionalScenarios } from "./exercises";
-import { familyDialogue, familyVideoTurn } from "./family-dialogue";
+import { familyDialogue, familyFailureDialogue, familyVideoTurn } from "./family-dialogue";
 import { source } from "./research";
 
 type DemoAvailability = { available: boolean };
+type ScenarioTurn = {
+  prompt: string;
+  choices: readonly string[];
+  feedback: readonly string[];
+  takeaway: string;
+  consequences?: Partial<Record<number, string>>;
+};
 
 const familyCallTurns = [
   {
     prompt: "What do you say first?",
     choices: ["Okay, I'll send the money now.", "What happened? Tell me where you are.", "I'm going to hang up and call you on the number I have saved."],
+    consequences: { 0: "You sent the money before calling your relative. The payment went to the impersonator." },
     feedback: [
       "The caller is pressuring you to act. Scammers can copy a familiar voice, so check who's calling before paying.",
       "Ask questions, but don't rely on the caller's answers alone. Check the story through a known contact.",
@@ -27,6 +35,7 @@ const familyCallTurns = [
   {
     prompt: "How do you reply to the pressure?",
     choices: ["Okay, I'll keep it between us and send it.", "I'm going to check with someone in the family first.", "Can you switch to a video call so I can see you?"],
+    consequences: { 0: "You kept the request secret and sent the money. Your relative had never asked for it." },
     feedback: [
       "Pause before paying. Verify the request with your relative through a number you already know.",
       "A second trusted person can confirm whether the story makes sense.",
@@ -76,14 +85,17 @@ export default function Experience({ page = "home", children }: { page?: Reading
   const familyScene = exercise ? undefined : familyDialogue[turn]?.[turn === 0 ? 0 : answers[turn - 1]];
   const conversation = familyScene ?? exercise?.turns[turn];
   const videoBranch = familyScene?.clip === "caller-video";
-  const selectedTurn = videoBranch ? familyVideoTurn : callTurns[turn];
+  const selectedTurn: ScenarioTurn | undefined = videoBranch ? familyVideoTurn : callTurns[turn];
+  const loss = choice === undefined ? undefined : selectedTurn?.consequences?.[choice];
+  const showResult = !selectedTurn || loss !== undefined;
+  const endingDialogue = loss ? (exercise ? undefined : familyFailureDialogue[turn]) : familyScene;
 
   useEffect(() => {
     if (focusQuestion.current) {
       focusQuestion.current = false;
       (videoFrame.current ?? questionHeading.current)?.focus();
     }
-  }, [turn]);
+  }, [turn, showResult]);
 
   function goToTurn(next: number) {
     focusQuestion.current = true;
@@ -97,12 +109,22 @@ export default function Experience({ page = "home", children }: { page?: Reading
   }
 
   function selectReply(index: number) {
+    if (selectedTurn?.consequences?.[index]) focusQuestion.current = true;
     setAnswers(current => {
       if (current[turn] === index) return current;
       const next = { ...current, [turn]: index };
       if (!exercise) {
         for (let later = turn + 1; later < callTurns.length; later++) delete next[later];
       }
+      return next;
+    });
+  }
+
+  function retryDecision() {
+    focusQuestion.current = true;
+    setAnswers(current => {
+      const next = { ...current };
+      for (let step = turn; step < callTurns.length; step++) delete next[step];
       return next;
     });
   }
@@ -149,8 +171,8 @@ export default function Experience({ page = "home", children }: { page?: Reading
             {page === "call" && <div className="exercise-selector" role="group" aria-label="Choose a decision scenario">{[["family", "Family emergency"], ...additionalScenarios.map(item => [item.id, item.title])].map(([id, title]) => <button type="button" className="case-filter" key={id} aria-pressed={exerciseId === id} onClick={() => { setExerciseId(id); resetCall(); }}>{title}</button>)}</div>}
           </div>
           <div className="container">
-            <div className={selectedTurn ? "call-opening" : "call-opening call-complete"}>
-              {selectedTurn && conversation && (
+            <div className={showResult ? "call-opening call-complete" : "call-opening"}>
+              {!showResult && conversation && (
               <div className="call-scene">
                 <div className="opening-quote">
                   <p className="conversation-speaker">{conversation.speaker}</p>
@@ -169,26 +191,39 @@ export default function Experience({ page = "home", children }: { page?: Reading
               </div>
               )}
               <div className="chapter-panel">
-                {!selectedTurn ? (
+                {showResult ? (
                   <div className="chapter-turn">
-                    <h2 className="turn-index" tabIndex={-1} ref={questionHeading}>Scenario complete</h2>
-                    {familyScene && <div className="scenario-ending">
-                      {answers[1] === 2 && <p>You call your relative on the number you already had saved. They confirm they never asked for money.</p>}
-                      <p className="conversation-speaker">{familyScene.speaker}</p>
-                      <blockquote>{familyScene.scene}</blockquote>
-                      <CallAudio key={familyScene.clip} clip={familyScene.clip} />
+                    <h2 className="scenario-result-title" data-outcome={loss ? "scammed" : "safe"} tabIndex={-1} ref={questionHeading}>
+                      {loss ? "You got scammed." : "Phew, that was close."}
+                    </h2>
+                    {loss && <p className="scenario-consequence">{loss}</p>}
+                    {endingDialogue && <div className="scenario-ending">
+                      {!loss && answers[1] === 2 && <p>You call your relative on the number you already had saved. They confirm they never asked for money.</p>}
+                      <p className="conversation-speaker">{endingDialogue.speaker}</p>
+                      <blockquote>{endingDialogue.scene}</blockquote>
+                      <CallAudio key={endingDialogue.clip} clip={endingDialogue.clip} />
                     </div>}
-                    <h3 className="turn-prompt">What to remember</h3>
-                    <ol className="scenario-recap">
-                      {callTurns.map(step => <li key={step.takeaway}>{step.takeaway}</li>)}
-                    </ol>
+                    {loss && selectedTurn ? (
+                      <div className="choice-feedback"><strong>What to do instead</strong><p>{selectedTurn.takeaway}</p></div>
+                    ) : (
+                      <>
+                        <h3 className="turn-prompt">What to remember</h3>
+                        <ol className="scenario-recap">
+                          {callTurns.map(step => <li key={step.takeaway}>{step.takeaway}</li>)}
+                        </ol>
+                      </>
+                    )}
                     <div className="turn-controls">
-                      <button className="button button-quiet" type="button" onClick={() => goToTurn(callTurns.length - 1)}><ArrowLeft className="inline-icon" aria-hidden="true" /> Review answers</button>
+                      {loss ? (
+                        <button className="button button-primary" type="button" onClick={retryDecision}><ArrowLeft className="inline-icon" aria-hidden="true" /> Try this step again</button>
+                      ) : (
+                        <button className="button button-quiet" type="button" onClick={() => goToTurn(callTurns.length - 1)}><ArrowLeft className="inline-icon" aria-hidden="true" /> Review answers</button>
+                      )}
                       <button className="button button-quiet" type="button" onClick={() => resetCall(true)}><RotateCcw className="inline-icon" aria-hidden="true" /> Replay</button>
-                      <a className="button button-primary" href="/protect">How to verify <ShieldCheck className="inline-icon" aria-hidden="true" /></a>
+                      <a className={`button ${loss ? "button-quiet" : "button-primary"}`} href="/protect">How to verify <ShieldCheck className="inline-icon" aria-hidden="true" /></a>
                     </div>
                   </div>
-                ) : (
+                ) : selectedTurn && (
                 <div className="chapter-turn">
                   <p className="turn-index">Step {turn + 1} of {callTurns.length}</p>
                   <h2 className="turn-prompt" tabIndex={-1} ref={questionHeading}>{selectedTurn.prompt}</h2>

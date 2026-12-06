@@ -330,6 +330,10 @@ em {font-style:normal;color:var(--color-accent)}
 .choice-button:hover {background:#202a19;border-color:var(--color-accent)}
 .turn-controls {margin-top:18px}
 .call-complete .turn-controls {justify-content:flex-start;flex-wrap:wrap}
+.scenario-result-title {margin:0;font-size:clamp(2rem,5vw,3.5rem);line-height:1.06;letter-spacing:-.035em}
+.scenario-result-title[data-outcome="scammed"] {color:var(--color-bad)}
+.scenario-result-title[data-outcome="safe"] {color:var(--color-ok)}
+.scenario-consequence {margin:14px 0 0;max-width:55ch;line-height:1.55}
 .scenario-ending {margin-top:18px;max-width:540px}
 .scenario-ending blockquote {margin:0 0 12px;font-size:1.15rem;line-height:1.5}
 .scenario-recap {padding-inline-start:24px;color:var(--color-ink-2);line-height:1.5}

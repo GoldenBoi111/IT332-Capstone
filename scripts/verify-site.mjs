@@ -64,11 +64,24 @@ try {
   await page.$eval('.case-row summary', el => el.click());
   assert.equal(await page.$$eval('.case-sequence li', els => els.length), 3);
   await page.goto(base + '/call', { waitUntil: 'networkidle0' });
-  for (const scenario of ['Family emergency', 'A confidential transfer', 'A remote hire']) {
+  const safeReplies = {
+    'Family emergency': [2, 1, 0],
+    'A confidential transfer': [1, 0, 2],
+    'A remote hire': [1, 2, 0],
+  };
+  for (const [scenario, replies] of Object.entries(safeReplies)) {
     await clickText('.exercise-selector button', scenario);
+    await (await page.$('.choice-button')).click();
+    assert.equal(await page.$eval('.scenario-result-title', el => el.textContent.trim()), 'You got scammed.');
+    assert(await page.$('.scenario-consequence'));
+    assert.equal(await page.$('.choice-list'), null);
+    await page.waitForFunction(() => document.activeElement?.matches('.scenario-result-title'));
+    await clickText('.turn-controls button', 'Try this step again');
+    assert.equal(await page.$eval('.turn-index', el => el.textContent), 'Step 1 of 3');
+    assert.equal(await page.$('.choice-button[aria-pressed="true"]'), null);
     const opening = await page.$eval('.opening-quote h2', el => el.textContent);
     for (let turn = 0; turn < 3; turn++) {
-      const button = await page.$('.choice-button');
+      const button = (await page.$$('.choice-button'))[replies[turn]];
       const reply = await button.evaluate(el => el.textContent.trim());
       await button.click();
       await page.waitForSelector('.choice-feedback');
@@ -79,7 +92,7 @@ try {
         let followupAudio;
         if (scenario === 'Family emergency') {
           followupAudio = await page.$('.call-audio audio');
-          assert.equal(await followupAudio.evaluate(audio => audio.getAttribute('src')), '/audio/family-followup.mp3');
+          assert.equal(await followupAudio.evaluate(audio => audio.getAttribute('src')), '/audio/family-caller-callback.mp3');
           assert(await followupAudio.evaluate(audio => audio.paused));
           await clickText('.call-audio button', 'Play call');
           await page.waitForSelector('.call-audio-waveform [data-played]');
@@ -88,27 +101,26 @@ try {
         }
         await clickText('.turn-controls button', 'Previous');
         if (followupAudio) await page.waitForFunction(audio => audio.paused, {}, followupAudio);
-        assert.equal(await page.$eval('.choice-button', el => el.getAttribute('aria-pressed')), 'true');
+        assert.equal(await page.$eval('.choice-button[aria-pressed="true"]', el => el.textContent.trim()), reply);
         await clickText('.turn-controls button', 'Next');
       }
     }
-    await page.waitForFunction(() => document.querySelector('.turn-index')?.textContent === 'Scenario complete');
+    assert.equal(await page.$eval('.scenario-result-title', el => el.textContent.trim()), 'Phew, that was close.');
     assert.equal(await page.$$eval('.scenario-recap li', items => items.length), 3);
     await clickText('.turn-controls button', 'Review answers');
-    assert.equal(await page.$eval('.choice-button', el => el.getAttribute('aria-pressed')), 'true');
+    assert(await page.$('.choice-button[aria-pressed="true"]'));
     await clickText('.turn-controls button', 'Finish scenario');
     await clickText('.turn-controls button', 'Replay');
     assert.equal(await page.$eval('.choice-button', el => el.getAttribute('aria-pressed')), 'false');
   }
   await page.goto(base + '/call', { waitUntil: 'networkidle0' });
-  const branchClips = [
-    ['followup', 'relative-payment', 'end-report'],
-    ['caller-details', 'relative-family', 'end-callback'],
-    ['caller-callback', 'caller-video', 'end-delete'],
+  const branchRuns = [
+    { replies: [1, 1, 2], clips: ['caller-details', 'relative-family', 'end-delete'] },
+    { replies: [2, 2, 1], clips: ['caller-callback', 'caller-video', 'end-callback'] },
   ];
-  for (const [reply, clips] of branchClips.entries()) {
+  for (const { replies, clips } of branchRuns) {
     for (let turn = 0; turn < clips.length; turn++) {
-      await (await page.$$('.choice-button'))[reply].click();
+      await (await page.$$('.choice-button'))[replies[turn]].click();
       await clickText('.turn-controls button', turn === 2 ? 'Finish scenario' : 'Next');
       assert.equal(await page.$eval('.call-audio audio', audio => audio.getAttribute('src')), `/audio/family-${clips[turn]}.mp3`);
       assert(await page.$eval('.call-audio audio', audio => audio.paused));
@@ -121,9 +133,18 @@ try {
     }
     await clickText('.turn-controls button', 'Replay');
   }
-  await (await page.$$('.choice-button'))[0].click();
+  await (await page.$$('.choice-button'))[2].click();
   await clickText('.turn-controls button', 'Next');
   await (await page.$$('.choice-button'))[0].click();
+  assert.equal(await page.$eval('.scenario-result-title', el => el.dataset.outcome), 'scammed');
+  assert.equal(await page.$eval('.call-audio audio', audio => audio.getAttribute('src')), '/audio/family-relative-payment.mp3');
+  await clickText('.turn-controls button', 'Try this step again');
+  await (await page.$$('.choice-button'))[2].click();
+  await clickText('.turn-controls button', 'Next');
+  await (await page.$$('.choice-button'))[2].click();
+  assert.match(await page.$eval('.scenario-consequence', el => el.textContent), /trusted the video and sent the money/);
+  await clickText('.turn-controls button', 'Try this step again');
+  await clickText('.turn-controls button', 'Previous');
   await clickText('.turn-controls button', 'Previous');
   await (await page.$$('.choice-button'))[1].click();
   await clickText('.turn-controls button', 'Next');
