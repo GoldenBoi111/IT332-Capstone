@@ -11,12 +11,15 @@ import { source } from "./research";
 
 type DemoAvailability = { available: boolean };
 
+const familyAudioClips = ["emergency", "followup"] as const;
+
 const familyCallTurns = [
   {
-    scene: "Please. I need money now.",
-    context: "A relative says there has been an accident. They ask you to send money immediately.",
-    prompt: "What do you do first?",
-    choices: ["Send the money now", "Ask for details, then decide", "Hang up and call a saved number"],
+    speaker: "Caller",
+    scene: "Please, can you hear me? There's been an accident. I need money right now.",
+    context: "The caller sounds like a relative. You hear sirens in the distance.",
+    prompt: "What do you say first?",
+    choices: ["Okay, I'll send the money now.", "What happened? Tell me where you are.", "I'm going to hang up and call you on the number I have saved."],
     feedback: [
       "The caller is pressuring you to act. Scammers can copy a familiar voice, so check who's calling before paying.",
       "Ask questions, but don't rely on the caller's answers alone. Check the story through a known contact.",
@@ -25,10 +28,11 @@ const familyCallTurns = [
     takeaway: "Call a number you already know.",
   },
   {
-    scene: "Please keep this between us.",
-    context: "The caller insists on a wire transfer within minutes and asks you to tell no one.",
-    prompt: "How do you check the story?",
-    choices: ["Keep it private and act", "Call another family member", "Ask the caller to video call"],
+    speaker: "Caller",
+    scene: "Please don't tell anyone. I don't have much time.",
+    context: "Before the call ends, the caller tells you to keep the request secret.",
+    prompt: "How do you reply to the pressure?",
+    choices: ["Okay, I'll keep it between us and send it.", "I'm going to check with someone in the family first.", "Can you switch to a video call so I can see you?"],
     feedback: [
       "Someone asking you to keep an urgent payment secret is a reason to pause and contact your relative.",
       "A second trusted person can confirm whether the story makes sense.",
@@ -37,10 +41,11 @@ const familyCallTurns = [
     takeaway: "Check with someone else using their known contact details.",
   },
   {
-    scene: "Your relative answers.",
-    context: "You call their saved number. They are safe and know nothing about the request.",
-    prompt: "What do you do with the suspicious call details?",
-    choices: ["Report and preserve details", "Call the first number back", "Delete the messages"],
+    speaker: "Your relative",
+    scene: "I'm okay. I never called you for money.",
+    context: "You reach your relative on the number you already had saved.",
+    prompt: "What do you tell them you'll do next?",
+    choices: ["I'm glad you're safe. I'll save the call details and report it.", "I'll call the first number back and ask who they are.", "Since you're okay, I'll delete the messages."],
     feedback: [
       "Keep the number, time, messages, and payment details. Report through the relevant agency and financial institution.",
       "Calling the suspicious number back does not independently verify the caller.",
@@ -77,6 +82,7 @@ export default function Experience({ page = "home", children }: { page?: Reading
 
   const selectedTurn = callTurns[turn];
   const choice = answers[turn];
+  const callClip = exerciseId === "family" ? familyAudioClips[turn] : undefined;
 
   useEffect(() => {
     if (focusQuestion.current) {
@@ -142,10 +148,11 @@ export default function Experience({ page = "home", children }: { page?: Reading
               {selectedTurn && (
               <div className="call-scene">
                 <div className="opening-quote">
+                  <p className="conversation-speaker">{selectedTurn.speaker}</p>
                   <h2>{selectedTurn.scene}</h2>
                   <p className="lead">{selectedTurn.context}</p>
                 </div>
-                {page === "home" && turn === 0 && <CallAudio />}
+                {callClip && <CallAudio key={callClip} clip={callClip} />}
                 <a className="source-inline" href={source(exercise?.ref ?? "ftc-voice").url} target="_blank" rel="noreferrer">Research behind this scenario</a>
               </div>
               )}
@@ -167,14 +174,22 @@ export default function Experience({ page = "home", children }: { page?: Reading
                 <div className="chapter-turn">
                   <p className="turn-index">Step {turn + 1} of {callTurns.length}</p>
                   <h2 className="turn-prompt" tabIndex={-1} ref={questionHeading}>{selectedTurn.prompt}</h2>
-                  <div className="choice-list" role="group" aria-label="Choose what you would do">
+                  <div className="choice-list" role="group" aria-label="Choose your reply">
                     {selectedTurn.choices.map((item, index) => (
                       <button className="choice-button" key={item} type="button" aria-pressed={choice === index} onClick={() => setAnswers(current => ({ ...current, [turn]: index }))}>
-                        <span>{item}</span><ArrowRight className="inline-icon choice-arrow" aria-hidden="true" />
+                        <span>{item}</span>{choice === index ? <Check className="inline-icon choice-arrow" aria-hidden="true" /> : <ArrowRight className="inline-icon choice-arrow" aria-hidden="true" />}
                       </button>
                     ))}
                   </div>
-                  {choice !== undefined && <div className="choice-feedback" role="status"><strong>{selectedTurn.takeaway}</strong><p>{selectedTurn.feedback[choice]}</p></div>}
+                  {choice !== undefined && (
+                    <div role="status">
+                      <div className="conversation-reply">
+                        <p className="conversation-speaker">You</p>
+                        <blockquote>{selectedTurn.choices[choice]}</blockquote>
+                      </div>
+                      <div className="choice-feedback"><strong>{selectedTurn.takeaway}</strong><p>{selectedTurn.feedback[choice]}</p></div>
+                    </div>
+                  )}
                   <div className="turn-controls">
                     {turn > 0 ? <button className="button button-quiet" type="button" onClick={() => goToTurn(turn - 1)}><ArrowLeft className="inline-icon" aria-hidden="true" /> Previous</button> : <span />}
                     <button className="button button-primary" type="button" onClick={() => goToTurn(turn + 1)} disabled={choice === undefined}>

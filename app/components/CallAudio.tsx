@@ -3,11 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 
-// Peak amplitudes for the call recording, one per equal time window.
-const peaks = [10, 30, 29, 75, 80, 76, 63, 40, 21, 10, 10, 10, 10, 10, 10, 10,
-  11, 66, 82, 90, 87, 83, 100, 94, 86, 77, 75, 72, 66, 45, 26, 10];
+// Peak amplitudes from the mixed recordings, one per equal time window.
+const clips = {
+  emergency: {
+    src: "/audio/family-emergency.mp3",
+    peaks: [31, 33, 66, 73, 32, 49, 62, 69, 62, 51, 32, 32, 29, 44, 50, 62,
+      64, 71, 58, 24, 24, 30, 60, 47, 81, 77, 100, 66, 52, 45, 25, 20],
+  },
+  followup: {
+    src: "/audio/family-followup.mp3",
+    peaks: [31, 33, 77, 71, 73, 58, 65, 58, 100, 92, 74, 72, 31, 29, 26, 25,
+      25, 34, 66, 88, 27, 24, 24, 42, 78, 77, 58, 56, 50, 51, 25, 20],
+  },
+};
 
-export default function CallAudio() {
+export default function CallAudio({ clip }: { clip: keyof typeof clips }) {
+  const { src, peaks } = clips[clip];
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -36,7 +47,7 @@ export default function CallAudio() {
   }
 
   return <div className="call-audio">
-    <audio ref={audio} src="/audio/family-emergency.mp3" preload="none"
+    <audio ref={audio} src={src} preload="none"
       onPlay={() => setPlaying(true)}
       onPause={() => setPlaying(false)}
       onTimeUpdate={({ currentTarget }) => {
@@ -63,7 +74,7 @@ export default function CallAudio() {
           <span key={index} style={{ height: `${height}%` }} data-played={progress * peaks.length > index || undefined} />
         ))}
       </div>
-      <p className="call-audio-label" id="call-audio-label">AI-generated voice</p>
+      <p className="call-audio-label" id="call-audio-label">AI-generated voice with sirens and traffic</p>
       {failed && <p className="call-audio-label" role="status">Audio could not play. Try again.</p>}
     </div>
   </div>;

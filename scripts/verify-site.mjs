@@ -68,13 +68,25 @@ try {
     const opening = await page.$eval('.opening-quote h2', el => el.textContent);
     for (let turn = 0; turn < 3; turn++) {
       const button = await page.$('.choice-button');
+      const reply = await button.evaluate(el => el.textContent.trim());
       await button.click();
       await page.waitForSelector('.choice-feedback');
+      assert.equal(await page.$eval('.conversation-reply blockquote', el => el.textContent), reply);
       await clickText('.turn-controls button', turn === 2 ? 'Finish scenario' : 'Next');
       if (turn === 0) {
         assert.notEqual(await page.$eval('.opening-quote h2', el => el.textContent), opening);
-        await page.waitForFunction(() => document.activeElement?.classList.contains('turn-prompt'));
+        let followupAudio;
+        if (scenario === 'Family emergency') {
+          followupAudio = await page.$('.call-audio audio');
+          assert.equal(await followupAudio.evaluate(audio => audio.getAttribute('src')), '/audio/family-followup.mp3');
+          assert(await followupAudio.evaluate(audio => audio.paused));
+          await clickText('.call-audio button', 'Play call');
+          await page.waitForSelector('.call-audio-waveform [data-played]');
+        } else {
+          await page.waitForFunction(() => document.activeElement?.classList.contains('turn-prompt'));
+        }
         await clickText('.turn-controls button', 'Previous');
+        if (followupAudio) await page.waitForFunction(audio => audio.paused, {}, followupAudio);
         assert.equal(await page.$eval('.choice-button', el => el.getAttribute('aria-pressed')), 'true');
         await clickText('.turn-controls button', 'Next');
       }
