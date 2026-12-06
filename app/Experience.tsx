@@ -25,6 +25,7 @@ const lessonSteps = [
   { href: "/threats/voice-cloning", label: "Voice cloning", stage: "voice-cloning" },
   { href: "/voice", label: "Voice Lab", stage: "voice" },
   { href: "/threats/deepfakes", label: "Deepfakes", stage: "deepfakes" },
+  { href: "/threats/digital-impersonation", label: "Digital impersonation", stage: "digital-impersonation" },
 ] as const;
 
 const familyCallTurns = [

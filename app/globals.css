@@ -512,10 +512,27 @@ em {font-style:normal;color:var(--color-accent)}
 .learning-subheading p {margin-top:12px;color:var(--color-muted);font-size:15px}
 .media-explainer {background:var(--color-paper-2);padding:32px;border:1px solid var(--color-rule)}
 .lesson-navigation {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:32px}
-.deepfake-example {display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);align-items:center;gap:clamp(20px,4vw,48px);margin-top:32px}
-.deepfake-example img {display:block;width:100%;max-width:240px;height:auto;border:1px solid var(--color-rule)}
-.deepfake-example p {max-width:55ch;margin:12px 0;color:var(--color-muted);line-height:1.55}
-@media(max-width:600px){.deepfake-example{grid-template-columns:1fr}}
+.threat-demo {display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);align-items:center;gap:clamp(20px,4vw,48px);margin-top:32px}
+.threat-demo h2 {font-size:clamp(24px,3vw,36px);line-height:1.15}
+.threat-demo p {max-width:55ch;margin-top:12px;color:var(--color-muted);line-height:1.55}
+.face-demo-preview {margin:0;max-width:310px}
+.face-demo-images {position:relative;overflow:hidden;border:1px solid var(--color-rule)}
+.face-demo-images img {display:block;width:100%;height:auto}
+.face-demo-images .face-demo-layer {position:absolute;inset:0;mask-image:radial-gradient(ellipse 28% 25% at 59% 35%,#000 80%,transparent 100%)}
+.face-demo-preview figcaption {margin-top:8px;color:var(--color-muted);font-size:.8rem}
+.face-demo-control {display:grid;gap:8px;margin-top:20px;max-width:440px}
+.face-demo-control input {width:100%;accent-color:var(--color-accent)}
+.face-demo-scale {display:flex;justify-content:space-between;color:var(--color-muted);font-size:.8rem}
+.impersonation-message,.impersonation-result {padding:16px;border:1px solid var(--color-rule);background:var(--color-paper-2)}
+.impersonation-sender {display:flex;align-items:center;gap:12px}
+.sender-avatar {display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--color-rule);color:var(--color-cool)}
+.impersonation-sender p {margin:0;font-size:.8rem}
+.impersonation-message blockquote {margin:16px 0 0;font-size:1.1rem;line-height:1.5}
+.impersonation-actions {display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.impersonation-actions .button {white-space:normal;text-align:left}
+.impersonation-result,.impersonation-reset {margin-top:14px}
+.impersonation-result p {margin-top:6px}
+@media(max-width:700px){.threat-demo{grid-template-columns:1fr}}
 .media-flow {display:grid;grid-template-columns:1fr 32px 1.2fr 32px 1fr;gap:20px;align-items:center}
 .media-flow>div {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;min-height:170px}
 .media-flow>div>svg {width:50px;height:50px;stroke-width:1.1;color:var(--color-cool)}

@@ -19,7 +19,7 @@ Target: about 14 minutes including a 2.5-minute live demonstration. Speaking ass
 | 11 | Human judgment; model output; provenance; authorization | Contrast the five study summaries and NIST/C2PA boundaries. Do not turn AUC decline into accuracy decline. | Nicholas |
 | 12 | Browser → server → ledger → provider | Show `/project` architecture. Describe Next.js/React/TypeScript, curated data, ECharts/SVG, Zod, server secrets and the budget ledger. | Aruntej |
 | 13 | Fictional scenarios; limited prompts; budget reservation | State what the implementation does and its remaining deployment risks. A budget ledger is not a per-user abuse limiter. Do not expose `.env.local` or keys in the recording. | Aruntej |
-| 14 | Live demonstration | Run one scenario and two verification examples. Use the image provider only if configured. Identify the family scenario's audio as AI-generated and describe the quiz as a practice exercise. | Justin |
+| 14 | Live demonstration | Start with the scam scenario, then show voice cloning, the face blend and the impersonation account check. Generate a new image only if the image provider is configured. | Justin |
 | 15 | Federal fraud law; robocall rules; NJ deepfake law; TAKE IT DOWN | Use `/legal`. Explain that liability depends on conduct, intent and jurisdiction; separate the FCC penalty from the later state acquittal. | Aruntej |
 | 16 | Free learning resource; class walkthrough; proposed pilot | Explain the intended audience and outreach. Revenue is $0 by design; 20–30 volunteer sessions are a proposal, not completed adoption. | Ahonaf |
 | 17 | Findings; limitations; next experiment | Use `/findings`. Explain what was built versus what remains unmeasured. Propose a consent-based learning evaluation and documented detector robustness testing. | Justin |
@@ -28,14 +28,13 @@ Target: about 14 minutes including a 2.5-minute live demonstration. Speaking ass
 
 ## Live demonstration run-of-show
 
-1. Open `/call`, choose **A confidential transfer** and read the setup aloud.
-2. Ask the audience whether a second supposed attorney is independent corroboration. Select the directory-based callback and explain the feedback.
-3. Complete the scenario, preserving normal approval controls and escalating the suspicious request.
-4. Open `/lab` and answer two evidence examples. Contrast a familiar voice with a saved-number callback.
-5. If the live image feature is enabled, generate one fictional image and point out its synthetic label. If it is offline, state that clearly and continue with the functioning verification exercise. Do not claim a generation occurred.
-6. Open `/evidence`, switch between reported loss and complaint count, inspect a year and show the CSV/source table.
+1. Open `/` and have the audience choose a reply to the family-emergency call. Explain the outcome and continue to **How voice cloning works**.
+2. In Voice Lab, use a short approved sample and play the newly generated speech alongside its reference.
+3. Continue to Deepfakes. Move the face-replacement slider to show how a different face can appear in the same setting. The slider blends two prepared images in the browser.
+4. Continue to Digital impersonation. Compare trusting the displayed account with calling the coworker through the work directory.
+5. If the image provider is connected, generate a new fictional image in Image Lab and point out its synthetic label.
 
-Do a dry run and decide who controls the laptop. Keep a local copy of the report and source data in case the network fails. No real person's face, voice or private messages should be supplied for the exercise.
+Do a dry run and decide who controls the laptop. Keep a local copy of the report and source data in case the network fails. Use a synthetic reference or a volunteer’s own voice with permission in Voice Lab. Keep the visual and profile examples fictional.
 
 ## Timing
 

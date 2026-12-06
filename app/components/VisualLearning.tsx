@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { ArrowRight, Check, FileText, Fingerprint, Lock, Mic, Phone, Search, ShieldCheck, User, Video } from "lucide-react";
 import { aiReportBars, detectionBars } from "../data";
 import { bibliography, caseStudies, legalTopics, source, studies, technologies } from "../research";
@@ -11,6 +10,7 @@ import { HumanDetectionChart, Ic3CategoryChart } from "./ResearchCharts";
 import VerificationExercise from "./VerificationExercise";
 import CaseCatalog from "./CaseCatalog";
 import LessonNavigation from "./LessonNavigation";
+import { FaceAlterationDemo, ImpersonationDemo } from "./ThreatDemos";
 
 function Ref({ id, label }: { id: string; label?: string }) {
   const item = source(id);
@@ -52,7 +52,7 @@ function TechnologyExplainer({ technology }: { technology: number }) {
   );
 }
 
-export type ThreatLessonTopic = "voice-cloning" | "deepfakes";
+export type ThreatLessonTopic = "voice-cloning" | "deepfakes" | "digital-impersonation";
 
 const threatLessons = {
   "voice-cloning": {
@@ -67,7 +67,14 @@ const threatLessons = {
     intro: "A voice clone changes what someone appears to say. A visual deepfake can also change who appears on screen or what they appear to do.",
     technology: 1,
     previous: { href: "/voice", label: "Voice Lab" },
-    next: { href: "/lab#lab", label: "Practice verifying a request" },
+    next: { href: "/threats/digital-impersonation", label: "Next: Digital impersonation" },
+  },
+  "digital-impersonation": {
+    title: "Digital impersonation",
+    intro: "Someone can borrow a familiar name, photo or job title to make a new account look trustworthy. The important question is who controls the account.",
+    technology: 2,
+    previous: { href: "/threats/deepfakes", label: "Deepfakes" },
+    next: { href: "/protect", label: "Practice protection steps" },
   },
 } as const;
 
@@ -77,17 +84,8 @@ export function ThreatLesson({ topic }: { topic: ThreatLessonTopic }) {
     <Header title={lesson.title} />
     <p className="reading-lead">{lesson.intro}</p>
     <TechnologyExplainer technology={lesson.technology} />
-    {topic === "deepfakes" && (
-      <div className="deepfake-example">
-        <Image src="/images/family-video-call.webp" width={736} height={920} unoptimized
-          alt="AI-generated still of a caller in a winter coat, lit by police lights on a snowy roadside." />
-        <div>
-          <h2>When a caller switches to video</h2>
-          <p>This AI-generated still appeared on one path through the opening scenario. A convincing face and setting can make the story feel real. If someone asks you for money or access on a video call, verify the request using a contact you already trust.</p>
-          <Ref id="fbi-alert" label="FBI guidance on impersonation" />
-        </div>
-      </div>
-    )}
+    {topic === "deepfakes" && <FaceAlterationDemo />}
+    {topic === "digital-impersonation" && <ImpersonationDemo />}
     <LessonNavigation previous={lesson.previous} next={lesson.next} />
   </div></section>;
 }
