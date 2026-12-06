@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, FileText, Fingerprint, Lock, Mic, Phone, Search, ShieldCheck, Sparkles, User, Video } from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, Check, FileText, Fingerprint, Lock, Mic, Phone, Search, ShieldCheck, User, Video } from "lucide-react";
 import { aiReportBars, detectionBars } from "../data";
 import { bibliography, caseStudies, legalTopics, source, studies, technologies } from "../research";
 import FullResearch, { type ReadingPage } from "./ResearchReading";
@@ -9,6 +10,7 @@ import DecadeChart from "./DecadeChart";
 import { HumanDetectionChart, Ic3CategoryChart } from "./ResearchCharts";
 import VerificationExercise from "./VerificationExercise";
 import CaseCatalog from "./CaseCatalog";
+import LessonNavigation from "./LessonNavigation";
 
 function Ref({ id, label }: { id: string; label?: string }) {
   const item = source(id);
@@ -31,12 +33,8 @@ const attackStages = [
   { title: "Hide the trail", request: "The scammer may move the money, delete messages or contact people you know.", control: "Save the messages and payment details. Contact your bank or security team.", icon: FileText },
 ];
 
-function ThreatExplorer() {
-  const [technology, setTechnology] = useState(0);
-  const [stage, setStage] = useState(0);
-  const [showDefense, setShowDefense] = useState(false);
+function TechnologyExplainer({ technology }: { technology: number }) {
   const tech = technologies[technology];
-  const StageIcon = attackStages[stage].icon;
   const diagrams = [
     { input: "Recorded voice", center: "Voice model", output: "Speech in the copied voice", icon: Mic, takeaway: "A cloned voice can sound like someone you know." },
     { input: "Face or recorded footage", center: "Face or video editing", output: "Altered image or video", icon: Video, takeaway: "Scammers can alter a face or play edited footage during a call." },
@@ -44,15 +42,65 @@ function ThreatExplorer() {
   ];
   const diagram = diagrams[technology];
   const MediaIcon = diagram.icon;
-  return <>
-    <Header title="Threats" />
-    <ChoiceBar label="Explore a technology" options={["Cloned voice", "Altered video", "False identity"]} active={technology} onChange={setTechnology} />
+  return (
     <div className="media-explainer" aria-live="polite">
       <div className="media-flow"><div><MediaIcon aria-hidden="true" /><span>{diagram.input}</span></div><ArrowRight className="flow-arrow" aria-hidden="true" /><div className="flow-transform"><span>{diagram.center}</span>{technology === 0 ? <div className="signal-bars" aria-hidden="true">{[18, 35, 52, 28, 63, 40, 22, 48, 58, 30, 44, 20].map((height, i) => <i key={i} style={{ height }} />)}</div> : technology === 1 ? <div className="face-replacement" aria-hidden="true"><User /><ArrowRight /><User /></div> : <div className="identity-attributes" aria-hidden="true"><span>Name</span><span>Role</span><span>Profile</span></div>}</div><ArrowRight className="flow-arrow" aria-hidden="true" /><div><MediaIcon aria-hidden="true" /><span>{diagram.output}</span></div></div>
       <h2>{diagram.takeaway}</h2>
       <details className="inline-research"><summary>Technical details and limits</summary><p>{tech.process}</p><p>{tech.boundary}</p></details>
       <div className="source-row">{tech.refs.map(id => <Ref key={id} id={id} />)}</div>
     </div>
+  );
+}
+
+export type ThreatLessonTopic = "voice-cloning" | "deepfakes";
+
+const threatLessons = {
+  "voice-cloning": {
+    title: "How voice cloning works",
+    intro: "The familiar voice in the opening scenario was generated. Voice cloning uses a recording as a reference to create new speech that sounds like the speaker.",
+    technology: 0,
+    previous: { href: "/", label: "Scam scenario" },
+    next: { href: "/voice", label: "Try the Voice Lab" },
+  },
+  deepfakes: {
+    title: "Deepfakes",
+    intro: "A voice clone changes what someone appears to say. A visual deepfake can also change who appears on screen or what they appear to do.",
+    technology: 1,
+    previous: { href: "/voice", label: "Voice Lab" },
+    next: { href: "/lab#lab", label: "Practice verifying a request" },
+  },
+} as const;
+
+export function ThreatLesson({ topic }: { topic: ThreatLessonTopic }) {
+  const lesson = threatLessons[topic];
+  return <section className="learning-section"><div className="container">
+    <Header title={lesson.title} />
+    <p className="reading-lead">{lesson.intro}</p>
+    <TechnologyExplainer technology={lesson.technology} />
+    {topic === "deepfakes" && (
+      <div className="deepfake-example">
+        <Image src="/images/family-video-call.webp" width={736} height={920} unoptimized
+          alt="AI-generated still of a caller in a winter coat, lit by police lights on a snowy roadside." />
+        <div>
+          <h2>When a caller switches to video</h2>
+          <p>This AI-generated still appeared on one path through the opening scenario. A convincing face and setting can make the story feel real. If someone asks you for money or access on a video call, verify the request using a contact you already trust.</p>
+          <Ref id="fbi-alert" label="FBI guidance on impersonation" />
+        </div>
+      </div>
+    )}
+    <LessonNavigation previous={lesson.previous} next={lesson.next} />
+  </div></section>;
+}
+
+function ThreatExplorer() {
+  const [technology, setTechnology] = useState(0);
+  const [stage, setStage] = useState(0);
+  const [showDefense, setShowDefense] = useState(false);
+  const StageIcon = attackStages[stage].icon;
+  return <>
+    <Header title="Threats" />
+    <ChoiceBar label="Explore a technology" options={["Cloned voice", "Altered video", "False identity"]} active={technology} onChange={setTechnology} />
+    <TechnologyExplainer technology={technology} />
     <div className="learning-subheading"><h2>How the scam unfolds</h2></div>
     <div className="attack-path" role="group" aria-label="Attack stages">{attackStages.map((item, i) => { const Icon = item.icon; return <button key={item.title} type="button" aria-pressed={stage === i} onClick={() => { setStage(i); setShowDefense(false); }}><Icon aria-hidden="true" /><span>{item.title}</span>{i < attackStages.length - 1 && <ArrowRight className="path-connector" aria-hidden="true" />}</button>; })}</div>
     <div className={`attack-detail ${showDefense ? "defense-visible" : ""}`} aria-live="polite"><StageIcon aria-hidden="true" /><div><h3>{showDefense ? "How to respond" : attackStages[stage].title}</h3><p>{showDefense ? attackStages[stage].control : attackStages[stage].request}</p></div><button type="button" className="button" aria-pressed={showDefense} onClick={() => setShowDefense(!showDefense)}>{showDefense ? "Show the scam" : "Show how to respond"}</button></div>
@@ -176,7 +224,7 @@ function ResearchNotes() {
 
 export default function VisualLearning({ page }: { page: ReadingPage }) {
   if (page === "research") return <ResearchNotes />;
-  if (page === "home") return <section className="learning-section"><div className="container"><div className="learning-entry"><a href="/threats"><Mic aria-hidden="true" /><span><strong>How is the identity copied?</strong></span><ArrowRight aria-hidden="true" /></a><a href="/cases"><FileText aria-hidden="true" /><span><strong>What happened in real cases?</strong></span><ArrowRight aria-hidden="true" /></a><a href="/lab"><Sparkles aria-hidden="true" /><span><strong>Practice verifying a request</strong></span><ArrowRight aria-hidden="true" /></a></div></div></section>;
+  if (page === "home") return null;
   if (page === "call") return <section className="learning-section"><div className="container"><div className="debrief-strip"><Phone aria-hidden="true" /><span>Familiar voice or face</span><span>≠</span><ShieldCheck aria-hidden="true" /><span>Verified request</span></div></div></section>;
   return <section className="learning-section" id={page}><div className="container">
     {page === "threats" && <ThreatExplorer />}

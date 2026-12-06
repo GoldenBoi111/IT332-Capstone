@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight, Check, RotateCcw, ShieldCheck, Sparkles, Video } from "lucide-react";
 import type { ReadingPage } from "./components/ResearchReading";
-import VisualLearning from "./components/VisualLearning";
+import VisualLearning, { type ThreatLessonTopic } from "./components/VisualLearning";
 import AsciiFace from "./components/AsciiFace";
 import CallAudio from "./components/CallAudio";
 import { additionalScenarios } from "./exercises";
@@ -19,6 +19,13 @@ type ScenarioTurn = {
   takeaway: string;
   consequences?: Partial<Record<number, string>>;
 };
+
+const lessonSteps = [
+  { href: "/", label: "Scam scenario", stage: "scenario" },
+  { href: "/threats/voice-cloning", label: "Voice cloning", stage: "voice-cloning" },
+  { href: "/voice", label: "Voice Lab", stage: "voice" },
+  { href: "/threats/deepfakes", label: "Deepfakes", stage: "deepfakes" },
+] as const;
 
 const familyCallTurns = [
   {
@@ -55,7 +62,8 @@ const familyCallTurns = [
   },
 ] as const;
 
-export default function Experience({ page = "home", children }: { page?: ReadingPage; children?: React.ReactNode }) {
+export default function Experience({ page = "home", lesson, children }: { page?: ReadingPage; lesson?: ThreatLessonTopic; children?: React.ReactNode }) {
+  const guideStage = lesson ?? (page === "home" || page === "call" ? "scenario" : page);
   const [exerciseId, setExerciseId] = useState("family");
   const exercise = additionalScenarios.find(item => item.id === exerciseId);
   const callTurns = exercise?.turns ?? familyCallTurns;
@@ -156,8 +164,8 @@ export default function Experience({ page = "home", children }: { page?: Reading
       <header className="site-nav">
         <nav className="container nav-inner" aria-label="Main navigation">
           <div className="page-navigation">
-            {[["/", "Home", "home"], ["/threats", "Threats", "threats"], ["/cases", "Cases", "cases"], ["/evidence", "Evidence", "evidence"], ["/protect", "Protection", "protect"], ["/call", "Scenarios", "call"], ["/lab", "Image lab", "lab"]].map(([href, label, key]) => (
-              <a href={href} key={href} aria-current={page === key ? "page" : undefined}>{label}</a>
+            {lessonSteps.map(({ href, label, stage }) => (
+              <a href={href} key={href} aria-current={guideStage === stage ? "step" : undefined}>{label}</a>
             ))}
           </div>
         </nav>
@@ -215,12 +223,16 @@ export default function Experience({ page = "home", children }: { page?: Reading
                     )}
                     <div className="turn-controls">
                       {loss ? (
-                        <button className="button button-primary" type="button" onClick={retryDecision}><ArrowLeft className="inline-icon" aria-hidden="true" /> Try this step again</button>
+                        <button className="button button-quiet" type="button" onClick={retryDecision}><ArrowLeft className="inline-icon" aria-hidden="true" /> Try this step again</button>
                       ) : (
                         <button className="button button-quiet" type="button" onClick={() => goToTurn(callTurns.length - 1)}><ArrowLeft className="inline-icon" aria-hidden="true" /> Review answers</button>
                       )}
                       <button className="button button-quiet" type="button" onClick={() => resetCall(true)}><RotateCcw className="inline-icon" aria-hidden="true" /> Replay</button>
-                      <a className={`button ${loss ? "button-quiet" : "button-primary"}`} href="/protect">How to verify <ShieldCheck className="inline-icon" aria-hidden="true" /></a>
+                      {exercise ? (
+                        <a className="button button-primary" href="/protect">How to verify <ShieldCheck className="inline-icon" aria-hidden="true" /></a>
+                      ) : (
+                        <a className="button button-primary" href="/threats/voice-cloning">Next: How voice cloning works <ArrowRight className="inline-icon" aria-hidden="true" /></a>
+                      )}
                     </div>
                   </div>
                 ) : selectedTurn && (
@@ -322,7 +334,19 @@ export default function Experience({ page = "home", children }: { page?: Reading
 
       <footer className="site-footer">
         <div className="container footer-inner">
-          <nav className="footer-nav" aria-label="More"><a href="/references">References</a><a href="/voice" aria-current={page === "voice" ? "page" : undefined}>Voice lab</a><a href="/findings">Findings</a><a href="/legal">Legal</a><a href="/research-notes">Research notes</a><a href="/project">About the project</a></nav>
+          <nav className="footer-nav" aria-label="Resources">
+            <a href="/call">Other scenarios</a>
+            <a href="/threats">All threats</a>
+            <a href="/cases">Cases</a>
+            <a href="/evidence">Evidence</a>
+            <a href="/protect">Protection</a>
+            <a href="/lab">Image lab</a>
+            <a href="/findings">Findings</a>
+            <a href="/legal">Legal</a>
+            <a href="/references">References</a>
+            <a href="/research-notes">Research notes</a>
+            <a href="/project">About the project</a>
+          </nav>
         </div>
       </footer>
     </div>

@@ -24,6 +24,12 @@ try {
   await page.setViewport({ width: 390, height: 844 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await page.screenshot({ path: 'artifacts/qa/voice-generated-mobile.png', fullPage: true });
+  await Promise.all([
+    page.waitForNavigation(),
+    page.click('.lesson-navigation .button-primary'),
+  ]);
+  assert.equal(new URL(page.url()).pathname, '/threats/deepfakes');
+  assert.equal(await page.$eval('h1', el => el.textContent), 'Deepfakes');
   assert.deepEqual(errors, []);
-  console.log('Verified real browser upload → PCM conversion → consent → Qwen Base generation → playable labeled WAV; no client runtime errors or mobile overflow.');
+  console.log('Verified real browser upload → PCM conversion → consent → Qwen Base generation → playable labeled WAV → Deepfakes lesson; no client runtime errors or mobile overflow.');
 } finally { await browser.close(); }

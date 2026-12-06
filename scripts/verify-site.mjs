@@ -10,7 +10,7 @@ page.on('pageerror', error => errors.push(error.message));
 let paidRequests = 0;
 page.on('request', request => { if (request.method() === 'POST' && request.url().includes('/api/demo')) paidRequests++; });
 const base = process.env.TEST_BASE_URL || 'http://localhost:3000';
-const routes = ['/', '/threats', '/cases', '/evidence', '/protect', '/call', '/lab', '/findings', '/legal', '/references', '/project', '/research-notes', '/voice', '/cases/lastpass'];
+const routes = ['/', '/threats', '/threats/voice-cloning', '/voice', '/threats/deepfakes', '/cases', '/evidence', '/protect', '/call', '/lab', '/findings', '/legal', '/references', '/project', '/research-notes', '/cases/lastpass'];
 async function clickText(selector, text) {
   const handles = await page.$$(selector);
   for (const handle of handles) {
@@ -43,6 +43,20 @@ try {
     const audio = document.querySelector('.call-audio audio');
     return audio && !audio.paused && audio.currentTime > 0 && audio.currentTime < audio.duration;
   });
+  assert.deepEqual(await page.$$eval('.page-navigation a', links => links.map(link => link.getAttribute('href'))),
+    ['/', '/threats/voice-cloning', '/voice', '/threats/deepfakes']);
+  await page.click('.choice-button');
+  assert.equal(await page.$eval('.scenario-result-title', el => el.textContent.trim()), 'You got scammed.');
+  for (const [label, heading, path] of [
+    ['Next: How voice cloning works', 'How voice cloning works', '/threats/voice-cloning'],
+    ['Try the Voice Lab', 'Voice Lab', '/voice'],
+    ['Next: Deepfakes', 'Deepfakes', '/threats/deepfakes'],
+  ]) {
+    await Promise.all([page.waitForNavigation(), clickText('main a.button-primary', label)]);
+    assert.equal(new URL(page.url()).pathname, path);
+    assert.equal(await page.$eval('h1', el => el.textContent), heading);
+    assert.equal(await page.$eval('.page-navigation [aria-current="step"]', el => el.getAttribute('href')), path);
+  }
   await page.goto(base + '/research-notes', { waitUntil: 'networkidle0' });
   for (let topic = 0; topic < 10; topic++) {
     await page.select('.note-topic select', String(topic));
@@ -106,6 +120,9 @@ try {
       }
     }
     assert.equal(await page.$eval('.scenario-result-title', el => el.textContent.trim()), 'Phew, that was close.');
+    if (scenario === 'Family emergency') {
+      assert.equal(await page.$eval('.call-complete .button-primary', el => el.getAttribute('href')), '/threats/voice-cloning');
+    }
     assert.equal(await page.$$eval('.scenario-recap li', items => items.length), 3);
     await clickText('.turn-controls button', 'Review answers');
     assert(await page.$('.choice-button[aria-pressed="true"]'));
@@ -214,7 +231,7 @@ try {
   await fs.mkdir('artifacts/qa', { recursive: true });
   for (const width of [1440, 1024, 768, 390]) {
     await page.setViewport({ width, height: 900 });
-    for (const route of ['/cases', '/evidence', '/call', '/lab', '/project', '/threats', '/protect', '/legal', '/findings', '/references', '/voice', '/cases/lastpass']) {
+    for (const route of ['/', '/threats/voice-cloning', '/voice', '/threats/deepfakes', '/cases', '/evidence', '/call', '/lab', '/project', '/threats', '/protect', '/legal', '/findings', '/references', '/cases/lastpass']) {
       await page.goto(base + route, { waitUntil: 'networkidle0' });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${route} overflows at ${width}`);
       const nav = await page.$eval('.site-nav', el => el.getBoundingClientRect().height);
